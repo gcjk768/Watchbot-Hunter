@@ -68,12 +68,12 @@ class X:
 
 
 def test_bot_owner_and_topic_only(s, db, lim):
-    s.telegram.owner_user_id, s.telegram.chat_id, s.telegram.thread_id = <THREAD_ID>, "-1001", 55
+    s.telegram.owner_user_id, s.telegram.chat_id, s.telegram.thread_id = 7, "-1001", 55
     bot = Bot(X(s, db, lim))
     group = {"id": -1001, "type": "supergroup"}
     assert bot.allowed({"from": {"id": 7}, "chat": {"type": "private"}})
-    assert bot.allowed({"from": {"id": 7}, "chat": group, "message_thread_id": <THREAD_ID>})
-    assert not bot.allowed({"from": {"id": 7}, "chat": group, "message_thread_id": <THREAD_ID>})   # another bot's topic
+    assert bot.allowed({"from": {"id": 7}, "chat": group, "message_thread_id": 55})
+    assert not bot.allowed({"from": {"id": 7}, "chat": group, "message_thread_id": 99})   # another bot's topic
     assert not bot.allowed({"from": {"id": 8}, "chat": {"type": "private"}})
 
 
