@@ -51,8 +51,11 @@ def retail(ref: dict) -> str:
     """"Retail $x" or nothing: a card never prints a figure we do not have, and an estimate is printed as one."""
     if not ref.get("retail_sgd"):
         return ""
-    est = (ref.get("facts") or {}).get("retail_confidence") == "estimate"
-    return f"Retail about {money(ref['retail_sgd'])} (est.)" if est else f"Retail {money(ref['retail_sgd'])}"
+    f = ref.get("facts") or {}
+    if f.get("retail_confidence") != "estimate":
+        return f"Retail {money(ref['retail_sgd'])}"
+    year = f", {ref['retail_date'][:4]}" if f.get("retail_fixed") and ref.get("retail_date") else ""   # an old list price says so
+    return f"Retail about {money(ref['retail_sgd'])} (est.{year})"
 
 
 def retail_why(ref: dict) -> str:

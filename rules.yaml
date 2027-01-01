@@ -130,7 +130,7 @@ sg_dealers:
     terms: allowed
     terms_url: https://www.thehourglass.com/terms-and-conditions
     terms_checked: 2027-01-01
-    terms_why: 'no clause on automated access. The nearest one authorises viewing "solely for users personal and non-commercial use" and asks for consent before copying or distributing the contents: the bot reads one list price per watch page for private use and republishes nothing. robots.txt allows every path and names the sitemap of its Rolex pages'
+    terms_why: 'no clause on automated access. The nearest one authorises viewing "solely for users personal and non-commercial use" and asks for consent before copying or distributing the contents: the bot reads one list price per watch page for private use and republishes nothing. robots.txt allows every path and names the sitemap of its Rolex pages; the other brands have a page per reference under /product/'
     authorised: true
     gst_registered: true
     note: authorised retailer; Rolex Certified Pre Owned. Read for retail prices (sources/retail.py), at most once a week per page

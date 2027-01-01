@@ -2,8 +2,8 @@
 
 The figures verified during the build live in refdata.yaml. On the NAS this module re-reads each retail_url
 through the polite fetcher (never_fetch, terms, robots.txt first) at most once a week and takes a price only when
-the page states it in SGD (JSON LD offers, product price meta tags, or a single SGD row in the page's own data).
-Anything else keeps the stored figure.
+the page states it in SGD (JSON LD offers, product price meta tags, the one price The Hour Glass shows, or a single
+SGD row in the page's own data). Anything else keeps the stored figure.
 """
 from __future__ import annotations
 
@@ -62,6 +62,12 @@ def parse_price_sgd(html: str) -> float | None:
     amt = tree.css_first('meta[property="product:price:amount"], meta[itemprop="price"], meta[property="og:price:amount"]')
     if cur and amt and (cur.attributes.get("content") or "").upper() == "SGD":
         return _num(amt.attributes.get("content"))
+    # The Hour Glass, every brand but Rolex: the price is text beside the watch's name, or "Price on request". Other
+    # watches' prices are in the page's data, so nothing but this one shown price is taken.
+    shown = tree.css(".block-price")
+    if len(shown) == 1:
+        m = re.match(r"SGD\s*([\d,]+)", shown[0].text(strip=True))
+        return _num(m[1]) if m else None
     # A shop that states the price only in the page's own data: The Hour Glass carries one {"Price", "Currency",
     # "Region"} row per country. Taken only when the page holds a single SGD figure, so that a second watch on the
     # page can never lend its price.
@@ -73,9 +79,12 @@ def refresh(db, fetcher, today: str, refs: list[str] | None = None) -> dict[str,
     """Re-read due retail pages. Returns ref -> what happened, for the run log."""
     out = {}
     cutoff = (date.fromisoformat(today) - timedelta(days=REFRESH_DAYS)).isoformat()
-    rows = db.execute("SELECT ref, retail_url, retail_date, retail_sgd FROM refs WHERE retail_url IS NOT NULL").fetchall()
+    rows = db.execute("SELECT ref, retail_url, retail_date, retail_sgd, facts_json FROM refs "
+                      "WHERE retail_url IS NOT NULL").fetchall()
     for r in rows:
         if refs and r["ref"] not in refs:
+            continue
+        if json.loads(r["facts_json"] or "{}").get("retail_fixed"):   # a dated article: nothing to read again
             continue
         checked = db.execute("SELECT checked_at FROM rules WHERE key=?", (f"retail_check:{r['ref']}",)).fetchone()
         if checked and checked["checked_at"] >= cutoff:

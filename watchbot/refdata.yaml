@@ -7,6 +7,9 @@
 # retail_confidence: "estimate" (the owner asked for one on 2027-01-01, where no list price exists): the reason is
 # in retail_note and every card prints the figure as an estimate. It points at the page the estimate is taken from
 # (a successor's), so it moves with that price. Nothing else here is estimated.
+# retail_fixed: true marks an estimate that cannot be read again: a dated article, or a page the bot may not or cannot
+# read. The weekly refresh skips it, retail_date is then the day the figure was published (the day it was seen when
+# the source has no date), and cards print the year.
 # seed() puts a figure from this file into the table when its retail_date is newer than the table's.
 # aliases: other ways sellers write the reference; matching ignores spaces, dots and dashes.
 
@@ -94,10 +97,11 @@
   model: Aqua Terra 150M 41
   aliases: ["22010412103001"]
   facts: {movement: "calibre 8900, automatic, in house", case_mm: 41, material: steel, status: "unclear, may be discontinued", variant: "blue dial, steel bracelet", service_years: 8}
-  retail_sgd: null
-  retail_url: null
-  retail_date: null
-  retail_confidence: none
+  retail_sgd: 8800
+  retail_url: https://www.thehourglass.com/product/omega/omega-seamaster-aqua-terra-150m-co-axial-master-chronometer-41mm
+  retail_date: "2027-01-01"
+  retail_confidence: estimate
+  retail_note: "the same watch on a rubber strap (220.12.41.21.03.001) at The Hour Glass; the bracelet may cost more"
 "WSSA0029":
   brand: Cartier
   model: Santos Medium
@@ -288,3 +292,156 @@
   retail_date: "2027-01-01"
   retail_confidence: page
   retail_note: "the cheapest of five variants, which run from S$12,850 to S$17,100"
+
+# The other brands (2027-01-01). "page" figures are what The Hour Glass shows as the suggested retail price, tax
+# included. vacheron-constantin.com answered 403, omegawatches.com, cartier.com and Cortina's shop forbid automated
+# reading in their terms, Audemars Piguet has no Singapore page, Richard Mille and the 26420SO have no published SGD
+# figure: a reference without an entry here has none. retail_fixed: see the header.
+"310.30.42.50.01.002":
+  retail_sgd: 11600
+  retail_url: https://www.thehourglass.com/product/omega/speedmaster/omega-speedmaster-racing-co-axial-master-chronometer-chronograph-44-25mm-2
+  retail_date: "2027-01-01"
+  retail_confidence: page
+  retail_note: "the address says racing 44.25 mm, the page is this reference"
+"324.30.38.50.01.001":
+  retail_sgd: 8100
+  retail_url: https://shop.cortinawatch.com/products/omega-speedmaster-38-co-axial-chronometer-chronograph-38mm-steel-case-black-dial-steel-bracelet
+  retail_date: "2027-01-01"
+  retail_confidence: estimate
+  retail_fixed: true
+  retail_note: "Cortina Watch's price as a search result quotes it (page not opened)"
+"324.30.38.50.03.001":
+  retail_sgd: 8100
+  retail_url: https://shop.cortinawatch.com/products/omega-speedmaster-38-co-axial-chronometer-chronograph-38mm-steel-case-black-dial-steel-bracelet
+  retail_date: "2027-01-01"
+  retail_confidence: estimate
+  retail_fixed: true
+  retail_note: "the black and silver dials cost this at Cortina Watch (from search); no price seen for the blue one"
+"324.30.38.50.06.001":
+  retail_sgd: 8100
+  retail_url: https://shop.cortinawatch.com/products/omega-speedmaster-38-co-axial-chronometer-chronograph-38mm-steel-case-black-dial-steel-bracelet
+  retail_date: "2027-01-01"
+  retail_confidence: estimate
+  retail_fixed: true
+  retail_note: "the black and silver dials cost this at Cortina Watch (from search); no price seen for the grey one"
+"310.32.42.50.02.001":
+  retail_sgd: 14100
+  retail_url: https://watchesbysjx.com/2020/10/omega-speedmaster-silver-snoopy-50th-anniversary.html
+  retail_date: "2020-10-05"
+  retail_confidence: estimate
+  retail_fixed: true
+  retail_note: "launch price of October 2020 (SJX); today's is likely higher"
+"4500V/110A-B128":
+  retail_sgd: 39800
+  retail_url: https://deployant.com/level-up-six-watches-to-take-your-collection-to-the-next-level/
+  retail_date: "2026-07-12"
+  retail_confidence: estimate
+  retail_fixed: true
+  retail_note: "the base 4500V as Deployant gave it in July 2026"
+"5500V/110A-B148":
+  retail_sgd: 44500
+  retail_url: https://watchesbysjx.com/2018/04/16
+  retail_date: "2018-04-16"
+  retail_confidence: estimate
+  retail_fixed: true
+  retail_note: "steel chronograph, 2018 list price (SJX, black dial); the last one before it was dropped was likely higher"
+"7900V/110A-B334":
+  retail_sgd: 41000
+  retail_url: https://watchesbysjx.com/2017/11/pre-sihh-2018-hands-on-with-the-vacheron-constantin-overseas-dual-time.html
+  retail_date: "2017-11-17"
+  retail_confidence: estimate
+  retail_fixed: true
+  retail_note: "launch price of November 2017 (SJX); today's is likely higher"
+"5726/1A":
+  retail_sgd: 89800
+  retail_url: https://www.thehourglass.com/product/patek-philippe/nautilus/5726-1a-014
+  retail_date: "2027-01-01"
+  retail_confidence: page
+  retail_note: "variant 014"
+"5990/1A":
+  retail_sgd: 110000
+  retail_url: https://www.thehourglass.com/product/patek-philippe/nautilus/5990-1a-011
+  retail_date: "2027-01-01"
+  retail_confidence: page
+  retail_note: "variant 011"
+"5167A":
+  retail_sgd: 39000
+  retail_url: https://www.thehourglass.com/product/patek-philippe/aquanaut/5167a-001
+  retail_date: "2027-01-01"
+  retail_confidence: page
+"5811/1G":
+  retail_sgd: 117400
+  retail_url: https://www.thehourglass.com/product/patek-philippe/nautilus/5811-1g-001
+  retail_date: "2027-01-01"
+  retail_confidence: page
+"5712/1A":
+  retail_sgd: 81900
+  retail_url: https://www.thehourglass.com/zh-SG/product/patek-philippe/nautilus/5712-1a-001
+  retail_date: "2024-10-23"
+  retail_confidence: estimate
+  retail_fixed: true
+  retail_note: "The Hour Glass's figure of October 2024; its English page is withdrawn"
+"5227G":
+  retail_sgd: 67600
+  retail_url: https://www.thehourglass.com/zh-SG/product/patek-philippe/73102/5227g-010
+  retail_date: "2027-01-01"
+  retail_confidence: estimate
+  retail_fixed: true
+  retail_note: "variant 010, in The Hour Glass's page data; its English page is withdrawn"
+"5711/1A":
+  retail_sgd: 46000
+  retail_url: https://watchesbysjx.com/2021/04/patek-philippe-nautilus-5711-green.html
+  retail_date: "2021-04-07"
+  retail_confidence: estimate
+  retail_fixed: true
+  retail_note: "list price in its last year, 2021 (SJX, olive dial 014)"
+"15500ST":
+  retail_sgd: 31800
+  retail_url: https://deployant.com/luxury-steel-sports-watch-now-that-the-king-is-retired-here-are-6-patek-nautilus-alternatives/
+  retail_date: "2021-02-21"
+  retail_confidence: estimate
+  retail_fixed: true
+  retail_note: "list price of February 2021 (Deployant)"
+"16202ST":
+  retail_sgd: 47900
+  retail_url: https://watchesbysjx.com/2022/04/audemars-piguet-royal-oak-jumbo-16202-review.html
+  retail_date: "2022-04-27"
+  retail_confidence: estimate
+  retail_fixed: true
+  retail_note: "2022 list price (SJX); today's is likely higher"
+"15550ST":
+  retail_sgd: 34800
+  retail_url: https://watchesbysjx.com/2022/01/audemars-piguet-royal-oak-37mm-15550.html
+  retail_date: "2022-01-28"
+  retail_confidence: estimate
+  retail_fixed: true
+  retail_note: "launch price of January 2022 (SJX); today's is likely higher"
+"26240ST":
+  retail_sgd: 48800
+  retail_url: https://watchesbysjx.com/2022/01/audemars-piguet-royal-oak-chronograph-41mm-26240-cal-4401.html
+  retail_date: "2022-01-30"
+  retail_confidence: estimate
+  retail_fixed: true
+  retail_note: "launch price of January 2022 (SJX); today's is likely higher"
+"363.179":
+  retail_sgd: 40300
+  retail_url: https://deployant.com/luxury-steel-sports-watch-now-that-the-king-is-retired-here-are-6-patek-nautilus-alternatives/
+  retail_date: "2021-02-21"
+  retail_confidence: estimate
+  retail_fixed: true
+  retail_note: "list price of February 2021 (Deployant); today's is likely higher"
+"PAM01312":
+  retail_sgd: 13000
+  retail_url: https://www.thehourglass.com/product/panerai/luminor/pam01312
+  retail_date: "2027-01-01"
+  retail_confidence: page
+"SLGH005":
+  retail_sgd: 12300
+  retail_url: https://www.thehourglass.com/product/grand-seiko/evolution-9/slgh005g
+  retail_date: "2027-01-01"
+  retail_confidence: page
+"IW501001":
+  retail_sgd: 20000
+  retail_url: https://www.thehourglass.com/product/iwc-schaffhausen/pilots-watches/iw501001
+  retail_date: "2027-01-01"
+  retail_confidence: page

@@ -49,3 +49,29 @@ def test_one_resting_site_does_not_stop_the_others_but_a_spent_budget_does(db):
     out = refresh(db, F(), "2027-01-01")
     assert asked == ["A", "B", "C"] and "cooldown" in out["A"] and out["C"].startswith("skipped")
     assert db.execute("SELECT retail_sgd FROM refs WHERE ref='B'").fetchone()[0] == 8700
+
+
+def test_the_one_price_the_hour_glass_shows():
+    page = ('<div class="block-sku">5726/1A-014</div><div class="block-price"><span>%s</span><p>*SUGGESTED RETAIL PRICE</p></div>'
+            '<script>{"sku":"5205G-013","currency":"SGD","price":96200,"price_formatted":"SGD 96,200"}</script>')
+    assert parse_price_sgd(page % "SGD 89,800") == 89800    # not the related watch in the page's data
+    assert parse_price_sgd(page % "Price on request") is None
+    assert parse_price_sgd(page % "AUD 98,050") is None
+
+
+def test_a_dated_figure_is_not_read_again_and_its_card_says_the_year(db):
+    from watchbot import cards, refs
+    from watchbot.sources.retail import refresh
+    db.execute("INSERT INTO refs(ref, retail_url, retail_sgd, retail_date, facts_json) VALUES('A','https://a.sg/x',47900,"
+               "'2022-04-27','{\"retail_confidence\": \"estimate\", \"retail_fixed\": true}')")
+    assert refresh(db, None, "2027-01-01") == {}    # no fetcher is touched
+    assert cards.retail(refs.get(db, "A")) == "Retail about $47,900 (est., 2022)"
+
+
+def test_every_figure_in_refdata_says_where_it_comes_from():
+    from watchbot import refs
+    for ref, d in refs.refdata().items():
+        if d.get("retail_confidence") in ("page", "estimate"):
+            assert d["retail_sgd"] and d["retail_url"] and d["retail_date"], ref
+        if d.get("retail_confidence") == "estimate":
+            assert d["retail_note"], ref

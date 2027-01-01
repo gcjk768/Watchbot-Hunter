@@ -176,7 +176,9 @@ claude:
 # rolex.com: it answers the bot with 403, and Rolex's published terms (newsroom.rolex.com/legal, read 2027-01-01) ask
 # for written consent before a robot or other automatic device reads its pages. Rolex list prices come from The Hour
 # Glass, an authorised retailer (watchbot/refdata.yaml).
-never_fetch_domains: [carousell.sg, carousell.com, facebook.com, instagram.com, reddit.com, xiaohongshu.com, rolex.com]
+never_fetch_domains: [carousell.sg, carousell.com, facebook.com, instagram.com, reddit.com, xiaohongshu.com, rolex.com,
+                      # their terms forbid automated reading (2027-01-01): Omega 4.2, Cartier "Prohibited activities", Cortina 12(i)
+                      omegawatches.com, cartier.com, cortinawatch.com]
 
 # Things I am thinking of buying (not watches): one page each, read once a day with the same polite fetcher.
 # A card goes to the topic only when the price or the stock status changes. The page must state an SGD price in its

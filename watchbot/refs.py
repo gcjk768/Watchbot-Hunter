@@ -26,7 +26,7 @@ def seed(db, s) -> int:
         if row and not (d.get("retail_date") and (row["retail_date"] or "") < d["retail_date"]):
             continue
         facts = {**(json.loads(row["facts_json"] or "{}") if row else {}), **(d.get("facts") or {})}
-        for k in ("retail_confidence", "retail_note"):
+        for k in ("retail_confidence", "retail_note", "retail_fixed"):
             facts.pop(k, None)
             if d.get(k):
                 facts[k] = d[k]
