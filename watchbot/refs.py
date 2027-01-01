@@ -9,6 +9,7 @@ import yaml
 from . import config
 
 REFDATA = Path(__file__).resolve().parent / "refdata.yaml"
+RETAIL_FACTS = ("retail_confidence", "retail_note", "retail_fixed")
 
 
 def refdata() -> dict:
@@ -26,7 +27,7 @@ def seed(db, s) -> int:
         if row and not (d.get("retail_date") and (row["retail_date"] or "") < d["retail_date"]):
             continue
         facts = {**(json.loads(row["facts_json"] or "{}") if row else {}), **(d.get("facts") or {})}
-        for k in ("retail_confidence", "retail_note", "retail_fixed"):
+        for k in RETAIL_FACTS:
             facts.pop(k, None)
             if d.get(k):
                 facts[k] = d[k]
@@ -53,6 +54,13 @@ def get(db, ref: str) -> dict | None:
     return d
 
 
+def retail_now(ref: dict | None) -> float | None:
+    """The list price a verdict may rest on (a percentage, a colour, a sort place, a lesson). None for a dated
+    estimate (retail_fixed): a card shows that one with its year, and nothing is measured against it."""
+    ref = ref or {}
+    return None if (ref.get("facts") or {}).get("retail_fixed") else ref.get("retail_sgd")
+
+
 def watched(db) -> list[dict]:
     return [get(db, r["ref"]) for r in db.execute("SELECT ref FROM refs WHERE watched=1 ORDER BY rowid")]
 
@@ -64,7 +72,8 @@ def add(db, ref: str, brand: str = "", model: str = "") -> bool:
         return True
     db.execute("INSERT INTO refs(ref, brand, model, facts_json, retail_sgd, retail_url, retail_date, aliases_json, watched) "
                "VALUES(?,?,?,?,?,?,?,?,1)", (ref, brand or d.get("brand", ""), model or d.get("model", ""),
-                                             json.dumps(d.get("facts") or {}), d.get("retail_sgd"), d.get("retail_url"),
+                                             json.dumps({**(d.get("facts") or {}), **{k: d[k] for k in RETAIL_FACTS if d.get(k)}},
+                                                        ensure_ascii=False), d.get("retail_sgd"), d.get("retail_url"),
                                              d.get("retail_date"), json.dumps(d.get("aliases") or [])))
     return True
 

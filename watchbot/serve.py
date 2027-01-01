@@ -84,9 +84,10 @@ def deal_cards(x, only_new: bool, run_id: str = "manual") -> list[str]:
 
 
 def _discount(item) -> float:
-    """Price over its reference (market value, else retail): lowest first puts the best priced listing on top."""
+    """Price over its reference (market value, else retail): lowest first puts the best priced listing on top.
+    Without either, or with only a dated estimate, it goes last."""
     l, ref, mval = item
-    base = mval or (ref or {}).get("retail_sgd")
+    base = mval or refsmod.retail_now(ref)
     return l["price_sgd"] / base if base else 9.9
 
 

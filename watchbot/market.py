@@ -195,8 +195,9 @@ def focus(s, db, mv: dict[str, dict], today: str) -> list[dict]:
         for r in rs:
             m = mv.get(r["ref"])
             value = m["value"] if m and m["label"] == "market" else None
+            base = refsmod.retail_now(r)
             rows.append({"ref": r, "market": value, "n": m["n"] if m else 0, "trend": trend(db, r["ref"], today),
-                         "premium_pct": round((value / r["retail_sgd"] - 1) * 100, 1) if value and r.get("retail_sgd") else None})
+                         "premium_pct": round((value / base - 1) * 100, 1) if value and base else None})
         cheapest = None
         if rs:
             q = ",".join("?" * len(rs))

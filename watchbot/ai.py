@@ -173,7 +173,7 @@ def lesson(s, db, lim, today: str) -> dict:
     system, schema = _prompt(s, "lesson")
     n = db.execute("SELECT COUNT(*) FROM lessons").fetchone()[0]
     topic, cycle = TOPICS[n % len(TOPICS)], n // len(TOPICS) + 1
-    refs = [{"brand": r["brand"], "model": r["model"], "ref": r["ref"], "retail_sgd": r["retail_sgd"]}
+    refs = [{"brand": r["brand"], "model": r["model"], "ref": r["ref"], "retail_sgd": refsmod.retail_now(r)}
             for r in refsmod.watched(db)]
     fees = {k: v for k, v in s.costs.sell_fees_pct.items()}
     numbers = [cycle, s.costs.authentication_sgd, s.rules.get("tax", {}).get("gst_rate_pct", {}).get("value", 9),

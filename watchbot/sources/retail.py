@@ -63,11 +63,11 @@ def parse_price_sgd(html: str) -> float | None:
     if cur and amt and (cur.attributes.get("content") or "").upper() == "SGD":
         return _num(amt.attributes.get("content"))
     # The Hour Glass, every brand but Rolex: the price is text beside the watch's name, or "Price on request". Other
-    # watches' prices are in the page's data, so nothing but this one shown price is taken.
+    # watches' prices are in the page's data, so nothing but this one shown price is taken: not a range, not one of two.
     shown = tree.css(".block-price")
-    if len(shown) == 1:
-        m = re.match(r"SGD\s*([\d,]+)", shown[0].text(strip=True))
-        return _num(m[1]) if m else None
+    if shown:
+        m = re.fullmatch(r"SGD\s*([\d,]+(?:\.\d+)?)\s*(?:\*.*)?", shown[0].text(strip=True), re.S)   # "* suggested retail …"
+        return _num(m[1]) if m and len(shown) == 1 else None
     # A shop that states the price only in the page's own data: The Hour Glass carries one {"Price", "Currency",
     # "Region"} row per country. Taken only when the page holds a single SGD figure, so that a second watch on the
     # page can never lend its price.

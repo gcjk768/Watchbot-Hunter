@@ -8,6 +8,8 @@ from html import escape
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
+from .refs import retail_now
+
 # one fixed emoji per section, first word of the title; header() uppercases the rest
 SECTION_TITLES = {
     "deals": "💎 Watch deals",
@@ -145,7 +147,7 @@ def _vs(price: float, base: float | None, what: str) -> str:
 
 
 def listing_block(n: int, l: dict, ref: dict, market_value: float | None, tag: str = "", was: float | None = None) -> str:
-    base, what = (market_value, "market") if market_value else (ref.get("retail_sgd"), "retail")
+    base, what = (market_value, "market") if market_value else (retail_now(ref), "retail")
     p = l["price_sgd"]
     from_search = '"from_search": true' in (l.get("raw_json") or "")
     lines = ["💰 " + dot(money(p), f"was {money(was)}" if was else None, *_facts(l)),
@@ -160,7 +162,8 @@ def listing_block(n: int, l: dict, ref: dict, market_value: float | None, tag: s
 
 LISTING_NOTE = ("Asking prices, not sales. 🟢 below and 🔴 above the reference: market value when at least five "
                 "Singapore asks exist (asks of the same kind, new or used, when the listing says which), otherwise "
-                "the brand's Singapore retail. Paper mode: learn, do not buy yet.")
+                "the Singapore retail on the card. An old list price, marked (est., year), is shown but never compared "
+                "with. Paper mode: learn, do not buy yet.")
 
 
 def listings(items: list[tuple[dict, dict, float | None]], new: bool = False, day: str = "", more: int = 0) -> list[str]:
