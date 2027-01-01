@@ -1,4 +1,5 @@
 import json
+import os
 import random
 import sys
 from pathlib import Path
@@ -11,6 +12,7 @@ from watchbot import config  # noqa: E402
 from watchbot.db import connect  # noqa: E402
 from watchbot.ratelimit import Limiter  # noqa: E402
 
+os.environ.pop("VAULT_DIR", None)   # set in the live container: a test run there must not write to the real vault
 FIX = Path(__file__).resolve().parent / "fixtures"
 
 
