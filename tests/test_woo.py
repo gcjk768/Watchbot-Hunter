@@ -179,7 +179,10 @@ def test_a_row_discovery_found_is_adopted_not_duplicated(s, db, lim, monkeypatch
     c = run_feed(s, db, lim, fixture_json("woo_thefinesttime.json"), ["126234"], monkeypatch)["per_ref"]["126234"]
     rows = db.execute("SELECT id, source, source_id, first_seen, price_sgd, ended_at, end_label FROM listings WHERE ref='126234'").fetchall()
     assert len(rows) == 1 and tuple(rows[0]) == (lid, TF, "47658", "2026-12-01", 14000, None, None)
-    assert c["new"] == 0 and c["price"] == 1                           # same row: its price moved, nothing new to announce
+    # same row, nothing new to announce. The 14,600 came from a search result and the feed says 14,000: that is a
+    # correction, not a price cut, so no price event is stored (an event here would post a false price-drop card)
+    assert c["new"] == 0 and c["price"] == 0
+    assert db.execute("SELECT COUNT(*) FROM listing_events WHERE kind='price'").fetchone()[0] == 0
 
 
 def test_collect_reads_only_feeds_whose_terms_allow_it(s, db, lim, monkeypatch):

@@ -52,7 +52,8 @@ def upsert(db, l: Listing, today: str) -> tuple[int, str | None]:
 def adopt(db, l: Listing) -> None:
     """A listing that discovery found on a dealer's site, now read from that dealer's own feed: hand the stored
     row to the feed (same shop, same product slug), so its first seen date and alert history carry over and the
-    watch is not announced a second time."""
+    watch is not announced a second time. The row takes the feed's price here, before upsert compares: the stored
+    figure came from a search result, so a difference is a correction and must not be stored (or alerted) as a cut."""
     from .sources.woo import slug
     from .web import host_of
     if not slug(l.url) or db.execute("SELECT 1 FROM listings WHERE source=? AND source_id=?",
@@ -61,7 +62,8 @@ def adopt(db, l: Listing) -> None:
     host = host_of(l.url).removeprefix("www.")
     for r in db.execute("SELECT id, url FROM listings WHERE source='discover' AND ref=?", (l.ref,)).fetchall():
         if host_of(r["url"] or "").removeprefix("www.") == host and slug(r["url"]) == slug(l.url):
-            db.execute("UPDATE listings SET source=?, source_id=? WHERE id=?", (l.source, l.source_id, r["id"]))
+            db.execute("UPDATE listings SET source=?, source_id=?, price=? WHERE id=?",
+                       (l.source, l.source_id, l.price, r["id"]))
             return
 
 
