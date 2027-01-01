@@ -62,6 +62,7 @@ def test_flags_for_writing_disallow_every_tool(s):
 
 def test_flags_for_discovery(s):
     cmd = claude.build_cmd(s, "sys.md", SCHEMA, web=True, max_turns=40)
+    assert cmd[cmd.index("--tools") + 1] == "WebSearch,WebFetch"   # the whole tool list; the deny-list alone left 17
     assert cmd[cmd.index("--allowedTools") + 1] == "WebSearch,WebFetch"
     assert cmd[cmd.index("--disallowedTools") + 1] == "Bash,Edit,Write,Read,Glob,Grep,Agent,NotebookEdit"
 

@@ -80,7 +80,10 @@ def build_cmd(s, system_file: str, schema: dict, *, web: bool, max_turns: int, m
         cmd += ["--fallback-model", c.fallback_model]
     if web:
         deny = [DISCOVER_DISALLOWED] + [f"WebFetch(domain:{p}{h})" for h in no_fetch for p in ("", "www.")]
-        cmd += ["--allowedTools", "WebSearch,WebFetch", "--disallowedTools", ",".join(deny)]
+        # --tools is the whole tool list. Without it the deny-list left every tool it does not name: 17 in the
+        # marker test of 2027-01-01 (Skill, Workflow, CronCreate, SendMessage ...), where discovery needs two.
+        cmd += ["--tools", "WebSearch,WebFetch", "--allowedTools", "WebSearch,WebFetch",
+                "--disallowedTools", ",".join(deny)]
     else:
         cmd += ["--tools", "", "--disallowedTools", NO_TOOLS]
     return cmd
