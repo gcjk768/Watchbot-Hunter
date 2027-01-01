@@ -2,7 +2,12 @@
 # retail_confidence: "search" means the figure was read from a search result quoting the page, not from an
 # opened page, because the build environment could not open brand sites. retail.py refreshes each figure from
 # retail_url on the NAS (robots.txt and terms permitting) and replaces it, with the new date, when it parses one.
-# A null retail_sgd prints as "unknown". Nothing here is estimated.
+# A null retail_sgd prints as "unknown".
+# retail_confidence: "page" means the bot's own fetcher read the figure from retail_url on retail_date.
+# retail_confidence: "estimate" (the owner asked for one on 2027-01-01, where no list price exists): the reason is
+# in retail_note and every card prints the figure as an estimate. It points at the page the estimate is taken from
+# (a successor's), so it moves with that price. Nothing else here is estimated.
+# seed() puts a figure from this file into the table when its retail_date is newer than the table's.
 # aliases: other ways sellers write the reference; matching ignores spaces, dots and dashes.
 
 "126610LN":
@@ -11,39 +16,39 @@
   aliases: ["126610 LN", "M126610LN"]
   facts: {movement: "calibre 3235, automatic, in house", case_mm: 41, material: Oystersteel, status: current, variant: "black dial, 0001", service_years: 10}
   retail_sgd: 15950
-  retail_url: https://www.rolex.com/en-sg/watches/submariner/m126610ln-0001
-  retail_date: "2026-10-02"
-  retail_confidence: search
+  retail_url: https://www.thehourglass.com/rolex/watches/submariner-M126610LN-0001
+  retail_date: "2027-01-01"
+  retail_confidence: page
 "124300":
   brand: Rolex
   model: Oyster Perpetual 41
   aliases: ["M124300"]
   facts: {movement: "calibre 3230, automatic, in house", case_mm: 41, material: Oystersteel, status: "discontinued, replaced by 134300 in 2026", successor: "134300", service_years: 10}
-  retail_sgd: null
-  retail_url: null
-  retail_date: null
-  retail_confidence: none
-  retail_note: "no longer on rolex.com; the successor 134300 lists at S$9,900 (from search, 2026-10-02)"
+  retail_sgd: 9900
+  retail_url: https://www.thehourglass.com/rolex/watches/oyster-perpetual-M134300-0004
+  retail_date: "2027-01-01"
+  retail_confidence: estimate
+  retail_note: "no longer sold new: this is the list price of its successor 134300"
 "126300":
   brand: Rolex
   model: Datejust 41
   aliases: ["M126300"]
   facts: {movement: "calibre 3235, automatic, in house", case_mm: 41, material: Oystersteel, status: current, variant: "smooth bezel, Oyster bracelet, 0011 bright black", service_years: 10}
   retail_sgd: 12550
-  retail_url: https://www.rolex.com/en-sg/watches/datejust/m126300-0011
-  retail_date: "2026-10-02"
-  retail_confidence: search
-  retail_note: "dial and bracelet variants run about S$12,550 to S$12,900"
+  retail_url: https://www.thehourglass.com/rolex/watches/datejust-M126300-0005
+  retail_date: "2027-01-01"
+  retail_confidence: page
+  retail_note: "the three variants The Hour Glass lists (0005, 0013, 0029) cost the same"
 "126710BLNR":
   brand: Rolex
   model: GMT Master II
   aliases: ["M126710BLNR", "126710 BLNR"]
   facts: {movement: "calibre 3285, automatic, in house", case_mm: 40, material: Oystersteel, status: current, variant: "Jubilee bracelet, 0002", service_years: 10}
   retail_sgd: 16900
-  retail_url: https://www.rolex.com/en-sg/watches/gmt-master-ii/m126710blnr-0002
-  retail_date: "2026-10-02"
-  retail_confidence: search
-  retail_note: "Oyster bracelet 0003 SG price not found"
+  retail_url: https://www.thehourglass.com/rolex/watches/gmt-master-ii-M126710BLNR-0002
+  retail_date: "2027-01-01"
+  retail_confidence: page
+  retail_note: "the Oyster bracelet variant 0003 lists at S$16,600"
 "M79030N":
   brand: Tudor
   model: Black Bay 58
@@ -149,3 +154,137 @@
   retail_url: https://www.tagheuer.com/sg/en/timepieces/collections/tag-heuer-carrera/39-mm-th20-00/CBS2210.FC6534.html
   retail_date: "2026-10-02"
   retail_confidence: search
+
+# Rolex: Singapore list prices read on 2027-01-01 from The Hour Glass (authorised retailer; its pages carry Rolex's
+# own price for Singapore). rolex.com refuses the bot (403) and Rolex's published terms ask for written consent
+# before a robot reads its pages, so it is on never_fetch_domains. Where a reference has several dials or bracelets
+# the cheapest one on sale is taken and the range is in retail_note. Brand and model come from the watchlist.
+"116500LN":
+  facts: {status: "discontinued in 2023, replaced by 126500LN"}
+  retail_sgd: 23800
+  retail_url: https://www.thehourglass.com/rolex/watches/cosmograph-daytona-M126500LN-0001
+  retail_date: "2027-01-01"
+  retail_confidence: estimate
+  retail_note: "no longer sold new (since 2023): this is the list price of its successor 126500LN"
+"116610LV":
+  facts: {status: "discontinued in 2020, replaced by 126610LV"}
+  retail_sgd: 16750
+  retail_url: https://www.thehourglass.com/rolex/watches/submariner-M126610LV-0002
+  retail_date: "2027-01-01"
+  retail_confidence: estimate
+  retail_note: "no longer sold new (since 2020): this is the list price of its successor 126610LV"
+"124060":
+  retail_sgd: 14150
+  retail_url: https://www.thehourglass.com/rolex/watches/submariner-M124060-0001
+  retail_date: "2027-01-01"
+  retail_confidence: page
+"124270":
+  retail_sgd: 11200
+  retail_url: https://www.thehourglass.com/rolex/watches/explorer-M124270-0001
+  retail_date: "2027-01-01"
+  retail_confidence: page
+"126000":
+  retail_sgd: 9450
+  retail_url: https://www.thehourglass.com/rolex/watches/oyster-perpetual-M126000-0001
+  retail_date: "2027-01-01"
+  retail_confidence: page
+  retail_note: "all six dials listed cost the same"
+"126234":
+  retail_sgd: 13950
+  retail_url: https://www.thehourglass.com/rolex/watches/datejust-M126234-0046
+  retail_date: "2027-01-01"
+  retail_confidence: page
+  retail_note: "the cheapest of ten variants, which run from S$13,950 to S$18,350 (bracelet, dial)"
+"126334":
+  retail_sgd: 16450
+  retail_url: https://www.thehourglass.com/rolex/watches/datejust-M126334-0027
+  retail_date: "2027-01-01"
+  retail_confidence: page
+  retail_note: "the cheapest of six variants, which run from S$16,450 to S$19,750 (bracelet, dial)"
+"126500LN":
+  retail_sgd: 23800
+  retail_url: https://www.thehourglass.com/rolex/watches/cosmograph-daytona-M126500LN-0001
+  retail_date: "2027-01-01"
+  retail_confidence: page
+"126508":
+  retail_sgd: 80850
+  retail_url: https://www.thehourglass.com/rolex/watches/cosmograph-daytona-M126508-0003
+  retail_date: "2027-01-01"
+  retail_confidence: page
+"126600":
+  retail_sgd: 20500
+  retail_url: https://www.thehourglass.com/rolex/watches/sea-dweller-M126600-0002
+  retail_date: "2027-01-01"
+  retail_confidence: page
+"126610LV":
+  retail_sgd: 16750
+  retail_url: https://www.thehourglass.com/rolex/watches/submariner-M126610LV-0002
+  retail_date: "2027-01-01"
+  retail_confidence: page
+"126622":
+  retail_sgd: 18600
+  retail_url: https://www.thehourglass.com/rolex/watches/yacht-master-M126622-0001
+  retail_date: "2027-01-01"
+  retail_confidence: page
+"126710BLRO":
+  facts: {status: "discontinued in 2026"}
+  retail_sgd: 16900
+  retail_url: https://www.thehourglass.com/rolex/watches/gmt-master-ii-M126710BLNR-0002
+  retail_date: "2027-01-01"
+  retail_confidence: estimate
+  retail_note: "no longer sold new (since 2026): this is the list price of the 126710BLNR on the same bracelet, which cost the same S$16,900 while both were on sale"
+"126711CHNR":
+  retail_sgd: 28300
+  retail_url: https://www.thehourglass.com/rolex/watches/gmt-master-ii-M126711CHNR-0002
+  retail_date: "2027-01-01"
+  retail_confidence: page
+"126720VTNR":
+  retail_sgd: 17400
+  retail_url: https://www.thehourglass.com/rolex/watches/gmt-master-ii-M126720VTNR-0001
+  retail_date: "2027-01-01"
+  retail_confidence: page
+"126900":
+  retail_sgd: 11500
+  retail_url: https://www.thehourglass.com/rolex/watches/air-king-M126900-0001
+  retail_date: "2027-01-01"
+  retail_confidence: page
+"127334":
+  retail_sgd: 23100
+  retail_url: https://www.thehourglass.com/rolex/watches/land-dweller-M127334-0001
+  retail_date: "2027-01-01"
+  retail_confidence: page
+"16030":
+  facts: {status: "vintage"}
+  retail_sgd: null
+  retail_url: null
+  retail_date: null
+  retail_confidence: none
+  retail_note: "vintage (made until 1988): it has no list price today and nothing is estimated"
+"224270":
+  retail_sgd: 11800
+  retail_url: https://www.thehourglass.com/rolex/watches/explorer-M224270-0001
+  retail_date: "2027-01-01"
+  retail_confidence: page
+"226570":
+  retail_sgd: 15000
+  retail_url: https://www.thehourglass.com/rolex/watches/explorer-ii-M226570-0001
+  retail_date: "2027-01-01"
+  retail_confidence: page
+"228238":
+  retail_sgd: 71100
+  retail_url: https://www.thehourglass.com/rolex/watches/day-date-M228238-0042
+  retail_date: "2027-01-01"
+  retail_confidence: page
+  retail_note: "the three variants The Hour Glass lists cost the same"
+"279171":
+  retail_sgd: 18800
+  retail_url: https://www.thehourglass.com/rolex/watches/lady-datejust-M279171-0017
+  retail_date: "2027-01-01"
+  retail_confidence: page
+  retail_note: "the cheapest of five variants, which run from S$18,800 to S$21,750"
+"279174":
+  retail_sgd: 12850
+  retail_url: https://www.thehourglass.com/rolex/watches/lady-datejust-M279174-0020
+  retail_date: "2027-01-01"
+  retail_confidence: page
+  retail_note: "the cheapest of five variants, which run from S$12,850 to S$17,100"

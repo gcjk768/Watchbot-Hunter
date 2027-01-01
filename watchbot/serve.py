@@ -333,7 +333,7 @@ class Bot:
     def cmd_watchlist(self, arg):
         rows = [r for r in refsmod.watched(self.x.db) if r.get("retail_sgd")]   # no price, nothing to show
         blocks = [cards.card(n, cards.plain_name(r), r.get("retail_url"),
-                             ["🏷 " + cards.dot(cards.retail(r), r.get("retail_date"))], desc=r["ref"])
+                             ["🏷 " + cards.dot(cards.retail(r), r.get("retail_date")), cards.retail_why(r)], desc=r["ref"])
                   for n, r in enumerate(rows, start=1)]
         return cards.split(cards.header("watchlist", f"{len(rows)} references"), blocks)
 

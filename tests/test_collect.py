@@ -76,6 +76,25 @@ def test_seed_loads_starter_watchlist_with_retail(s, db):
     from watchbot import refs
     assert refs.seed(db, s) == len(s.starter_watchlist) >= 66
     sub = refs.get(db, "126610LN")
-    assert sub["retail_sgd"] == 15950 and sub["retail_url"].startswith("https://www.rolex.com/en-sg/")
-    assert refs.get(db, "124300")["retail_sgd"] is None    # discontinued, never guessed
+    assert sub["retail_sgd"] == 15950 and sub["retail_url"].startswith("https://www.thehourglass.com/rolex/watches/")
+    assert refs.get(db, "16030")["retail_sgd"] is None    # vintage: no list price, never guessed
     assert refs.seed(db, s) == 0
+
+
+def test_an_estimate_is_printed_as_one_and_newer_seed_data_replaces_an_older_figure_only(s, db):
+    from watchbot import cards, refs
+    refs.seed(db, s)
+    old = refs.get(db, "124300")    # no longer sold new: the owner asked for an estimate (its successor's price)
+    assert old["facts"]["retail_confidence"] == "estimate" and cards.retail(old) == "Retail about $9,900 (est.)"
+    assert "successor 134300" in cards.retail_why(old) and cards.retail_why(refs.get(db, "126610LN")) == ""
+    assert cards.retail(refs.get(db, "126610LN")) == "Retail $15,950"
+    # a table from before this seed data: one figure from October, one the weekly refresh has read since
+    db.execute("UPDATE refs SET retail_sgd=1, retail_date='2026-10-02', retail_url='https://old.example/x', "
+               "facts_json='{\"mine\": \"kept\", \"retail_note\": \"stale\"}' WHERE ref='126610LN'")
+    db.execute("UPDATE refs SET retail_sgd=2, retail_date='2027-06-01' WHERE ref='126300'")
+    db.execute("UPDATE refs SET retail_sgd=NULL, retail_date=NULL, retail_url=NULL WHERE ref='124060'")
+    assert refs.seed(db, s) == 0
+    sub = refs.get(db, "126610LN")
+    assert sub["retail_sgd"] == 15950 and "thehourglass.com" in sub["retail_url"] and sub["retail_date"] == "2027-01-01"
+    assert sub["facts"]["mine"] == "kept" and "retail_note" not in sub["facts"]
+    assert refs.get(db, "126300")["retail_sgd"] == 2 and refs.get(db, "124060")["retail_sgd"] == 14150

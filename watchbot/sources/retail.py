@@ -2,7 +2,8 @@
 
 The figures verified during the build live in refdata.yaml. On the NAS this module re-reads each retail_url
 through the polite fetcher (never_fetch, terms, robots.txt first) at most once a week and takes a price only when
-the page states it in SGD (JSON LD offers, or product price meta tags). Anything else keeps the stored figure.
+the page states it in SGD (JSON LD offers, product price meta tags, or a single SGD row in the page's own data).
+Anything else keeps the stored figure.
 """
 from __future__ import annotations
 
@@ -61,7 +62,11 @@ def parse_price_sgd(html: str) -> float | None:
     amt = tree.css_first('meta[property="product:price:amount"], meta[itemprop="price"], meta[property="og:price:amount"]')
     if cur and amt and (cur.attributes.get("content") or "").upper() == "SGD":
         return _num(amt.attributes.get("content"))
-    return None
+    # A shop that states the price only in the page's own data: The Hour Glass carries one {"Price", "Currency",
+    # "Region"} row per country. Taken only when the page holds a single SGD figure, so that a second watch on the
+    # page can never lend its price.
+    found = set(re.findall(r'"Price":\s*([\d.]+)\s*,\s*"Currency":\s*"SGD"', html))
+    return _num(found.pop()) if len(found) == 1 else None
 
 
 def refresh(db, fetcher, today: str, refs: list[str] | None = None) -> dict[str, str]:

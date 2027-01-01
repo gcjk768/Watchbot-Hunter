@@ -124,4 +124,13 @@ sg_dealers:
   kimwatch.sg:       {name: Kim Watch, quality: 0.6, terms: unverified, gst_registered: null, note: "its product feed answered 429 on 2027-01-01: blocked, left alone"}
   jpendulum.com:     {name: J Pendulum, quality: 0.6, terms: unverified, gst_registered: null, note: "Singapore dealer on a .com domain. Its feed was read once on 2027-01-01: 112 products, none a watched reference, so no feed is set"}
   maxi-cash.com:     {name: MaxiCash, quality: 0.7, terms: unverified, gst_registered: null, note: listed pawnbroker and pre loved retailer}
-  thehourglass.com:  {name: The Hour Glass, quality: 0.95, terms: unverified, authorised: true, gst_registered: true, note: authorised retailer; Rolex Certified Pre Owned}
+  thehourglass.com:
+    name: The Hour Glass
+    quality: 0.95
+    terms: allowed
+    terms_url: https://www.thehourglass.com/terms-and-conditions
+    terms_checked: 2027-01-01
+    terms_why: 'no clause on automated access. The nearest one authorises viewing "solely for users personal and non-commercial use" and asks for consent before copying or distributing the contents: the bot reads one list price per watch page for private use and republishes nothing. robots.txt allows every path and names the sitemap of its Rolex pages'
+    authorised: true
+    gst_registered: true
+    note: authorised retailer; Rolex Certified Pre Owned. Read for retail prices (sources/retail.py), at most once a week per page

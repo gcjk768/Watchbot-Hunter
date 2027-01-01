@@ -16,22 +16,29 @@ def refdata() -> dict:
 
 
 def seed(db, s) -> int:
-    """Insert every watchlist reference once. Never overwrites a retail figure retail.py has refreshed since."""
+    """Insert every watchlist reference once, and return how many were new. For one that is already in the table,
+    a retail figure in refdata.yaml dated later than the table's replaces it (a source that moved, a price looked up
+    by hand). A figure retail.py has refreshed since carries a later date and is never overwritten."""
     data, n = refdata(), 0
     for w in config.watchlist(s):
         d = data.get(w["ref"], {})
-        row = db.execute("SELECT retail_date FROM refs WHERE ref=?", (w["ref"],)).fetchone()
-        if row:
+        row = db.execute("SELECT retail_date, facts_json FROM refs WHERE ref=?", (w["ref"],)).fetchone()
+        if row and not (d.get("retail_date") and (row["retail_date"] or "") < d["retail_date"]):
             continue
-        facts = dict(d.get("facts") or {})
+        facts = {**(json.loads(row["facts_json"] or "{}") if row else {}), **(d.get("facts") or {})}
         for k in ("retail_confidence", "retail_note"):
+            facts.pop(k, None)
             if d.get(k):
                 facts[k] = d[k]
+        retail = (json.dumps(facts, ensure_ascii=False), d.get("retail_sgd"), d.get("retail_url"), d.get("retail_date"))
+        if row:
+            db.execute("UPDATE refs SET facts_json=?, retail_sgd=?, retail_url=?, retail_date=? WHERE ref=?",
+                       (*retail, w["ref"]))
+            continue
         db.execute("INSERT INTO refs(ref, brand, model, facts_json, retail_sgd, retail_url, retail_date, aliases_json, "
                    "watched) VALUES(?,?,?,?,?,?,?,?,1)",
-                   (w["ref"], w["brand"] or d.get("brand", ""), w["model"] or d.get("model", ""),
-                    json.dumps(facts, ensure_ascii=False), d.get("retail_sgd"), d.get("retail_url"),
-                    d.get("retail_date"), json.dumps(d.get("aliases") or [])))
+                   (w["ref"], w["brand"] or d.get("brand", ""), w["model"] or d.get("model", ""), *retail,
+                    json.dumps(d.get("aliases") or [])))
         n += 1
     return n
 

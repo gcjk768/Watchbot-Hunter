@@ -41,7 +41,8 @@ def watchlist_table(db) -> str:
         n = db.execute("SELECT COUNT(*) FROM listings WHERE ref=? AND source='ebay' AND ended_at IS NULL",
                        (r["ref"],)).fetchone()[0]
         lines.append(f"{r['ref']:<22}{r['brand']:<12}{r['model'][:35]:<36}{money(r['retail_sgd']):>10}  "
-                     f"{r['retail_date'] or '':<12}{n:>8}  {r['facts'].get('status', '')}")
+                     f"{r['retail_date'] or '':<12}{n:>8}  "
+                     f"{'ESTIMATE ' if r['facts'].get('retail_confidence') == 'estimate' else ''}{r['facts'].get('status', '')}")
     return "\n".join(lines)
 
 

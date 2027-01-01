@@ -48,8 +48,17 @@ def money(v) -> str:
 
 
 def retail(ref: dict) -> str:
-    """"Retail $x" or nothing: a card never prints a figure we do not have."""
-    return f"Retail {money(ref['retail_sgd'])}" if ref.get("retail_sgd") else ""
+    """"Retail $x" or nothing: a card never prints a figure we do not have, and an estimate is printed as one."""
+    if not ref.get("retail_sgd"):
+        return ""
+    est = (ref.get("facts") or {}).get("retail_confidence") == "estimate"
+    return f"Retail about {money(ref['retail_sgd'])} (est.)" if est else f"Retail {money(ref['retail_sgd'])}"
+
+
+def retail_why(ref: dict) -> str:
+    """Where an estimated retail figure comes from: one line for the watchlist card."""
+    f = ref.get("facts") or {}
+    return f"<i>{esc(f['retail_note'])}</i>" if f.get("retail_confidence") == "estimate" and f.get("retail_note") else ""
 
 
 def delta(value: float, pct: float | None = None) -> str:

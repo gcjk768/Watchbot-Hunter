@@ -20,6 +20,15 @@ def test_no_price():
     assert parse_price_sgd("<html><body>Price on request</body></html>") is None
 
 
+def test_a_single_sgd_row_in_the_pages_own_data():
+    row = '{"_id":"a","Price":%s,"Currency":"%s","Region":"%s"}'   # The Hour Glass: one row per country
+    page = '<script id="__NEXT_DATA__" type="application/json">{"prices":[%s]}</script>'
+    assert parse_price_sgd(page % ",".join([row % (28200, "AUD", "au"), row % (15950, "SGD", "sg")])) == 15950
+    assert parse_price_sgd(page % (row % (28200, "AUD", "au"))) is None
+    two_watches = ",".join([row % (15950, "SGD", "sg"), row % (16750, "SGD", "sg")])
+    assert parse_price_sgd(page % two_watches) is None    # which one is this page's? never guessed
+
+
 def test_one_resting_site_does_not_stop_the_others_but_a_spent_budget_does(db):
     from watchbot.ratelimit import BudgetExhausted, InCooldown
     from watchbot.sources.retail import refresh
