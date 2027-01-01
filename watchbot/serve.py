@@ -184,7 +184,8 @@ def price_watch(x) -> None:
         x.post(cards.price_watch(out), buttons=None)
         pricewatch.save(x.db, out["changes"])
         vault.log_event("🔔", "price watch", "; ".join(
-            f"{c['name']} {cards.money(c['price'])} {cards.stock_word(c['stock'])}" for c in out["changes"]))
+            " ".join(filter(None, [c["name"], c["price"] and cards.money(c["price"]), cards.stock_word(c["stock"])]))
+            for c in out["changes"]))
 
 
 def tidy(x) -> None:

@@ -15,19 +15,20 @@ SECTION_TITLES = {
     "market": "📈 Watch market",
     "focus": "🎯 Watch focus",
     "lesson": "🎓 Watch lesson",
-    "ask": "🤔 Ask Watchbot",
-    "status": "🩺 Watchbot status",
+    "ask": "🤔 Ask the watch hunter",
+    "status": "🩺 Watch hunter status",
     "watchlist": "📋 Watchlist",
     "news": "📰 Watch news",
     "buy": "🛍 Watch first purchase",
-    "alert": "🚨 Watchbot alert",
-    "hello": "⌚ Watchbot",
+    "alert": "🚨 Watch hunter alert",
+    "hello": "⌚ Watch hunter",
     "pricewatch": "🔔 Price watch",
 }
 # the first word of a card's tag picks its marker: green is good for the buyer, red is bad
 TAG_EMOJI = {"NEW": "🆕", "DROP": "🟢", "BACK": "🟢", "RISE": "🔴", "STOCK": "🔴", "DEAL": "💎", "CHECK": "⚠️"}
 STOCK_WORDS = {"instock": "in stock", "outofstock": "out of stock", "soldout": "sold out", "preorder": "pre-order",
-               "backorder": "back order", "limitedavailability": "limited stock", "discontinued": "discontinued"}
+               "backorder": "back order", "limitedavailability": "limited stock", "discontinued": "discontinued",
+               "listed": "the page now shows it"}
 DIVIDER = "━━━━━━━━━━━━━━━━"
 LIMIT = 4000
 CHANNELS = {"local_private": "local private sale", "consignment": "consignment", "dealer_buyback": "dealer buyback",
@@ -284,28 +285,34 @@ def stock_word(code: str | None) -> str:
 
 
 def price_watch(out: dict, day: str = "") -> list[str]:
-    """Things the owner is thinking of buying: one card per item whose dealer price or stock status changed
-    (pricewatch.check), and the price of everything tracked together when there is more than one item."""
+    """Things the owner is thinking of buying: one card per item whose price or stock status changed
+    (pricewatch.check), and the price of a kit (a camera and its lens) together when one of its items changed.
+    An item with no price is one that is not sold here yet: its card says the brand's own page now shows it."""
     blocks = []
     for n, it in enumerate(out["changes"], start=1):
-        old, tag = it.get("old"), "NEW now tracking"
-        if old and it["price"] != old["price"]:
-            d = it["price"] - old["price"]
-            tag = f"DROP ▼{-d:,.0f}" if d < 0 else f"RISE ▲{d:,.0f}"
-        elif old:
-            tag = "BACK in stock" if (it["stock"] or "").lower() == "instock" else f"STOCK {stock_word(it['stock'])}"
-        lines = ["💰 " + dot(money(it["price"]), f"was {money(old['price'])}" if old and old["price"] != it["price"] else None),
-                 "📦 " + dot(stock_word(it["stock"]),
-                            f"was {stock_word(old['stock'])}" if old and old["stock"] != it["stock"] else None),
-                 buy(it["url"])]
-        blocks.append(card(n, it["name"], it["url"], lines, tag, emoji=it.get("emoji") or "🔔"))
-    if out.get("total") and out.get("count", 0) > 1:
-        blocks.append(f"🧮 <b>All {out['count']} together</b> · {esc(money(out['total']))}")
-    first = all(not it.get("old") for it in out["changes"])
+        old, tag, url = it.get("old"), "NEW now tracking", it.get("link") or it["url"]
+        if it["price"] is None:
+            tag = "NEW on the page"
+            lines = ["📦 " + esc(stock_word(it["stock"])), "🌐 " + link(url, f"Open {shop(url) or 'the page'}")]
+        else:
+            if old and old["price"] and it["price"] != old["price"]:
+                d = it["price"] - old["price"]
+                tag = f"DROP ▼{-d:,.0f}" if d < 0 else f"RISE ▲{d:,.0f}"
+            elif old:
+                tag = "BACK in stock" if (it["stock"] or "").lower() == "instock" else f"STOCK {stock_word(it['stock'])}"
+            lines = ["💰 " + dot(money(it["price"]), f"was {money(old['price'])}" if old and old["price"] != it["price"] else None),
+                     "📦 " + dot(stock_word(it["stock"]),
+                                f"was {stock_word(old['stock'])}" if old and old["stock"] != it["stock"] else None),
+                     buy(url)]
+        blocks.append(card(n, it["name"], url, lines, tag, emoji=it.get("emoji") or "🔔"))
+    changed = {it.get("kit") for it in out["changes"]}
+    blocks += [f"🧮 <b>{esc(t['kit'])} together</b> · {esc(money(t['total']))}" for t in out.get("totals") or [] if t["kit"] in changed]
+    first = all(not it.get("old") and it["price"] is not None for it in out["changes"])
     n = len(out["changes"])
     sub = dot(f"now tracking {n}" if first else f"{n} change{'' if n == 1 else 's'}", day or today())
     return split(header("pricewatch", sub), blocks, note(
-        "The dealer's own price and stock status, read once a day. A card is sent only when one of them changes."))
+        "The seller's own price and stock status, read once a day. A card is sent only when one of them changes, "
+        "or when something not sold here yet shows up on the brand's own page."))
 
 
 def status(text: str) -> str:

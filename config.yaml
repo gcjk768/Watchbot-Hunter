@@ -175,16 +175,39 @@ claude:
 
 never_fetch_domains: [carousell.sg, carousell.com, facebook.com, instagram.com, reddit.com, xiaohongshu.com]
 
-# Things I am thinking of buying (not watches): one dealer page each, read once a day with the same polite fetcher.
+# Things I am thinking of buying (not watches): one page each, read once a day with the same polite fetcher.
 # A card goes to the topic only when the price or the stock status changes. The page must state an SGD price in its
-# JSON-LD offer (most shop pages do). Second-hand alerts for these come from the marketplaces' own saved searches.
+# JSON-LD offer (most shop pages do) or in its Open Graph product tags. Items with the same `kit` name are also
+# shown added together. Second-hand alerts for these come from the marketplaces' own saved searches.
 price_watch:
   - name: Hasselblad X2D II 100C
     emoji: "📷"
+    kit: X2D II and 35-100E
     url: "https://www.cathayphoto.com.sg/cameras/interchangeable-lens-cameras/hasselblad-x2d-ii-100c-precision-focused-flagship-medium-format-camera"
   - name: Hasselblad XCD 2,8-4/35-100E
     emoji: "📷"
+    kit: X2D II and 35-100E
     url: "https://www.cathayphoto.com.sg/cameras/lenses/hasselblad-xcd-2-8-4-35-100e-standard-zoom-lens"
+  # Cathay Photo does not list this one. Alan Photo states the price in Open Graph tags only, so no stock status.
+  # Hasselblad's own Singapore store answered a plain request with a 429 on 2027-01-01: not read.
+  - name: Hasselblad 907X & CFV 100C
+    emoji: "📷"
+    url: "https://alanphoto.com.sg/hasselblad-907x-100c-medium-format-mirrorless-camera"
+  # Cars: the page is written by my car tracker (NAS app sg-car-scraper, wanted.py) from its daily price list: the
+  # lowest list price with COE, and a link to the seller's page, which the card uses. It has no price while the car
+  # is not sold in Singapore or the list is more than a week old; that logs one "no SGD price read" line a day and
+  # sends nothing. The first price of a car that was missing is the news that it has arrived.
+  - name: Denza Z9 GT
+    emoji: "🚗"
+    url: "http://<LAN_IP>:8786/live/wanted/denza-z9-gt.html"
+  # Not sold in Singapore on 2027-01-01, so there is no price to read. `appears` watches the brand's own Singapore
+  # page for the model instead, and sends one card the first time the page shows it.
+  # ponytail: a page that stops listing its models in the HTML reads as "not shown" for good. The entry above and
+  # the car tracker's news page are the backstop. Upgrade path: a second pattern the page must show for a read to count.
+  - name: Denza Z9 GT on Denza Singapore's own site
+    emoji: "🚗"
+    url: "https://www.denza.com/sg/"
+    appears: "/sg/z9|z9[ -]?gt"
 
 sources:
   sg_dealers: {enabled: true}
