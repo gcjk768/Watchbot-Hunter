@@ -1,6 +1,8 @@
 import json
 from datetime import date
 
+import pytest
+
 from watchbot import cards, market, refs
 from watchbot.serve import Bot
 
@@ -8,9 +10,11 @@ from watchbot.serve import Bot
 def add_listing(db, ref, price, sid, **kw):
     today = date.today().isoformat()
     db.execute("INSERT INTO listings(source, source_id, ref, title, price, currency, price_sgd, first_seen, last_seen, "
-               "raw_json, year, full_set, seller_type, feedback_json, url) VALUES('ebay',?,?,?,?,'SGD',?,?,?,?,?,?,?,?,?)",
+               "raw_json, year, full_set, seller_type, feedback_json, url, condition) "
+               "VALUES('ebay',?,?,?,?,'SGD',?,?,?,?,?,?,?,?,?,?)",
                (sid, ref, "t", price, price, today, today, json.dumps(kw.get("raw", {})), kw.get("year", 2023),
-                kw.get("full_set", 1), kw.get("seller_type", "dealer"), "{}", "https://www.ebay.com.sg/itm/1"))
+                kw.get("full_set", 1), kw.get("seller_type", "dealer"), "{}", "https://www.ebay.com.sg/itm/1",
+                kw.get("condition")))
 
 
 def test_trimmed_median_drops_outliers():
@@ -113,7 +117,8 @@ def test_new_finds_alert_once_and_skip_deals(s, db, lim):
 def test_discovered_links_must_be_product_pages_for_the_ref():
     from watchbot.ai import buyable
     sub = {"ref": "126610LN", "aliases": []}
-    assert buyable("https://watchexchange.sg/watches/rolex/submariner/126610ln/", sub)
+    assert buyable("https://watchexchange.sg/watches/rolex-submariner-date-126610ln-2023-full-set/", sub)
+    assert not buyable("https://watchexchange.sg/watches/rolex/submariner/126610ln/", sub)   # the shop's page for the model
     assert not buyable("https://watchexchange.sg/watches/omega/speedmaster/", {"ref": "310.30.42.50.01.001"})
     assert not buyable("https://www.thehourglass.com/en-VN/product/longines/l3-812-4-53-6", {"ref": "L3.802.4.63.6"})
     assert not buyable("https://www.thehourglass.com/en-MY/product/iwc/iw371605", {"ref": "IW371605"})
@@ -158,3 +163,109 @@ def test_news_and_buy_commands(s, db):
     assert "Rolex raises prices" in bot.cmd_watchnews("")[0]
     assert "Omega" in cards.buy_guide() and all(len(t) <= 4096 for t in [cards.buy_guide()])
     assert cards.news([]) == []
+
+
+@pytest.mark.parametrize("words,cls", [
+    ("new", "new"), ("Brand New", "new"), ("unworn", "new"), ("new, unworn, excellent", "new"), ("BNIB", "new"),
+    ("like new", "used"), ("Mint", "used"), ("excellent", "used"), ("good", "used"), ("pre-owned", "used"),
+    ("LNIB", "used"), ("", None), (None, None), ("with papers", None)])
+def test_condition_class(words, cls):
+    assert market.cond_class(words) == cls
+
+
+def two_classes(db, s):
+    refs.seed(db, s)
+    for i, p in enumerate([18700, 18800, 18900, 19000, 19100, 19200, 19300]):
+        add_listing(db, "126610LN", p, f"n{i}", condition="new")
+    for i, p in enumerate([16300, 16400, 16500, 16600, 16700]):
+        add_listing(db, "126610LN", p, f"u{i}", condition="excellent")
+
+
+def test_a_used_watch_is_judged_against_used_asks_only(s, db):
+    two_classes(db, s)
+    add_listing(db, "126610LN", 15600, "fair", condition="good")       # cheap next to new asks, ordinary next to used
+    add_listing(db, "126610LN", 13000, "cheap", condition="good")
+    mv = market.values(s, db, date.today().isoformat())
+    m = mv["126610LN"]
+    assert m["n"] == 14 and m["by"]["new"]["n"] == 7 and m["by"]["used"]["n"] == 7
+    assert m["by"]["new"]["value"] == round(19000 * .95) and m["by"]["used"]["value"] == round(16400 * .95)
+    ds = market.find_deals(s, db, mv)
+    assert [(d["listing"]["source_id"], d["basis"], d["asks"]) for d in ds] == [("cheap", "used", 7)]
+    assert market.value_for(m, {"condition": "new"}) == m["by"]["new"]["value"]
+    assert market.value_for(m, {"condition": "mint"}) == m["by"]["used"]["value"]
+    assert market.value_for(m, {"condition": None}) == m["value"]
+    assert market.value_for(None, {"condition": "new"}) is None
+    card = cards.deals(ds)[0]
+    assert "Used market" in card and "7 asks" in card
+    row = cards.market([refs.get(db, "126610LN")], mv, "2027-01-01")[0]
+    assert f"new {cards.money(m['by']['new']['value'])} (7)" in row and "(7)" in row.split("used ")[1]
+
+
+def test_a_class_with_few_asks_or_far_apart_asks_gives_no_verdict(s, db):
+    refs.seed(db, s)
+    for i, p in enumerate([18800, 18900, 19000, 19100, 19200]):
+        add_listing(db, "126610LN", p, f"n{i}", condition="new")
+    add_listing(db, "126610LN", 12000, "lone", condition="good")       # the only used ask: nothing to compare with
+    for i, p in enumerate([5000, 9000, 14000, 19000, 24000, 30000]):   # variants mixed under one reference
+        add_listing(db, "126334", p, f"w{i}", condition="good")
+    mv = market.values(s, db, date.today().isoformat())
+    assert mv["126610LN"]["by"]["used"]["label"] == "thin" and mv["126334"]["by"]["used"]["spread_pct"] > 20
+    assert market.find_deals(s, db, mv) == []
+
+
+def test_new_finds_shows_the_best_priced_and_counts_the_rest(s, db, lim):
+    from watchbot.serve import new_finds
+    refs.seed(db, s)
+    for i in range(12):
+        add_listing(db, "126610LN", 16000 + i * 100, f"a{i}")
+    out = "\n".join(new_finds(X(s, db, lim)))
+    assert "12 new in Singapore" in out and "➕ <i>2 more new listings stored" in out
+    assert "$16,000" in out and "$16,900" in out and "$17,000" not in out
+    assert db.execute("SELECT COUNT(*) FROM alerted").fetchone()[0] == 12 and new_finds(X(s, db, lim)) == []
+
+
+def reprice(db, sid, new):
+    lid, old = db.execute("SELECT id, price_sgd FROM listings WHERE source_id=?", (sid,)).fetchone()
+    db.execute("INSERT INTO listing_events(listing_id, date, kind, old, new) VALUES(?,?,'price',?,?)",
+               (lid, date.today().isoformat(), old, new))
+    db.execute("UPDATE listings SET price=?, price_sgd=? WHERE id=?", (new, new, lid))
+
+
+def test_price_drop_cards(s, db, lim):
+    from watchbot.serve import alert_new
+    x = X(s, db, lim)
+    sent = []
+    x.post = sent.extend
+
+    def look():
+        sent.clear()
+        alert_new(x, "r")
+        return [t for t in sent if "price drop" in t]
+    refs.seed(db, s)
+    for sid in ("five", "two", "twice", "gone", "up"):
+        add_listing(db, "126610LN", 20000, sid)
+    db.execute("INSERT INTO alerted(listing_id, at) SELECT id, '2026-12-30' FROM listings")
+    reprice(db, "up", 19000)
+    assert look() == []                           # the first look only sets the marker
+    reprice(db, "five", 19000)
+    reprice(db, "two", 19600)
+    reprice(db, "twice", 19000)
+    reprice(db, "twice", 18000)
+    reprice(db, "gone", 15000)
+    reprice(db, "up", 20000)
+    db.execute("UPDATE listings SET ended_at='2026-12-30' WHERE source_id='gone'")
+    x.post = lambda texts: 1 / 0                         # Telegram is down: nothing is lost, the next look tells it
+    with pytest.raises(ZeroDivisionError):
+        alert_new(x, "r")
+    x.post = sent.extend
+    out = look()
+    assert len(out) == 1 and "2 price drops in Singapore" in out[0]
+    assert "🟢 <i>DROP ▼2,000</i>" in out[0] and "🟢 <i>DROP ▼1,000</i>" in out[0]
+    assert "$18,000 · was $20,000" in out[0] and "$19,000 · was $20,000" in out[0]
+    assert out[0].index("$18,000") < out[0].index("$19,000") and "$15,000" not in out[0] and "$19,600" not in out[0]
+    assert look() == []                           # each change once
+    for i in range(12):
+        add_listing(db, "126300", 20000, f"m{i}")
+        reprice(db, f"m{i}", 18000 + i)
+    many = "\n".join(look())
+    assert "12 price drops" in many and "➕ <i>2 smaller drops not shown</i>" in many

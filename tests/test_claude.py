@@ -66,6 +66,14 @@ def test_flags_for_discovery(s):
     assert cmd[cmd.index("--disallowedTools") + 1] == "Bash,Edit,Write,Read,Glob,Grep,Agent,NotebookEdit"
 
 
+def test_hosts_discovery_must_not_open_are_denied_to_the_cli(s, lim):
+    run, calls = runner_seq(ok_out({}))                  # form proven against the real CLI on 2027-01-01
+    claude.call(s, lim, "sys.md", {}, SCHEMA, web=True, runner=run, no_fetch=["carousell.sg", "watchbook.sg"])
+    deny = calls[0][calls[0].index("--disallowedTools") + 1].split(",")
+    assert {"WebFetch(domain:carousell.sg)", "WebFetch(domain:www.carousell.sg)", "WebFetch(domain:watchbook.sg)", "Bash"} <= set(deny)
+    assert "WebFetch" not in deny and "WebSearch" not in deny   # search, and every other site, stay open
+
+
 def test_model_limit_retries_once_on_fallback(s, lim):
     limit = json.dumps({"subtype": "success", "is_error": True, "result": "You've hit your Sonnet limit"})
     run, calls = runner_seq(limit, ok_out({"x": 1}))

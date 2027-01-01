@@ -67,7 +67,10 @@ def parse_result(stdout: str) -> dict:
     return out
 
 
-def build_cmd(s, system_file: str, schema: dict, *, web: bool, max_turns: int, model: str | None = None) -> list[str]:
+def build_cmd(s, system_file: str, schema: dict, *, web: bool, max_turns: int, model: str | None = None,
+              no_fetch=()) -> list[str]:
+    """`no_fetch`: hosts web fetch is refused for by the CLI itself (a deny rule wins over the allow), so a host
+    the bot must never open stays closed even if the model ignores the prompt. Web search is unaffected."""
     c = s.claude
     cmd = [c.binary, "-p", "--output-format", "json", "--json-schema", json.dumps(schema),
            "--permission-mode", "dontAsk", "--permission-prompts", "none", "--strict-mcp-config",
@@ -76,7 +79,8 @@ def build_cmd(s, system_file: str, schema: dict, *, web: bool, max_turns: int, m
     if c.fallback_model != (model or c.model):   # the CLI refuses a fallback equal to the main model
         cmd += ["--fallback-model", c.fallback_model]
     if web:
-        cmd += ["--allowedTools", "WebSearch,WebFetch", "--disallowedTools", DISCOVER_DISALLOWED]
+        deny = [DISCOVER_DISALLOWED] + [f"WebFetch(domain:{p}{h})" for h in no_fetch for p in ("", "www.")]
+        cmd += ["--allowedTools", "WebSearch,WebFetch", "--disallowedTools", ",".join(deny)]
     else:
         cmd += ["--tools", "", "--disallowedTools", NO_TOOLS]
     return cmd
@@ -95,7 +99,8 @@ def single_flight(path: Path):
 
 
 def call(s, lim: Limiter, system_file: str, stdin: dict | str, schema: dict, *, web: bool = False,
-         max_turns: int | None = None, model: str | None = None, bucket: str = "claude", runner=subprocess.run) -> dict:
+         max_turns: int | None = None, model: str | None = None, bucket: str = "claude", runner=subprocess.run,
+         no_fetch=()) -> dict:
     """One call; on a Sonnet or Opus limit, one retry on the fallback model. Raises ClaudeFailure."""
     turns = max_turns or (s.claude.discover_max_turns if web else s.claude.write_max_turns)
     payload = stdin if isinstance(stdin, str) else json.dumps(stdin, ensure_ascii=False)
@@ -104,7 +109,7 @@ def call(s, lim: Limiter, system_file: str, stdin: dict | str, schema: dict, *, 
             lim.acquire_ask() if bucket == "ask" else lim.acquire_claude()
         except Exception as ex:
             raise ClaudeFailure("budget", str(ex))
-        cmd = build_cmd(s, system_file, schema, web=web, max_turns=turns, model=model)
+        cmd = build_cmd(s, system_file, schema, web=web, max_turns=turns, model=model, no_fetch=no_fetch)
         env = {**os.environ, "DISABLE_AUTOUPDATER": "1", "CLAUDE_CODE_MAX_RETRIES": str(s.claude.max_retries)}
         try:
             with single_flight(Path(s.data_dir) / "claude.lock"):

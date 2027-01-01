@@ -126,6 +126,12 @@ run:
   trim_pct: 10                   # trimmed median drops this share at each end
   ended_after_missed_runs: 2     # a listing missing from this many complete collects in a row has ended
   max_run_minutes: 90
+  max_spread_pct: 20             # no deal when the comparable asks sit further apart than this (middle half over median)
+  listings_per_alert: 10         # new-listing and price-drop cards per alert, best priced first; the rest are counted
+  drop_alert_pct: 3              # a price drop card needs at least this fall
+  discover_priority_refs: 25     # references discovery searches first each day, least recently searched first
+  discover_stale_days: 90        # a discovery row no search has shown again for this long is closed ("not seen");
+                                 # long on purpose: a search seldom shows the same watch twice, so silence proves little
 
 costs:
   insurance_pct: 1.0             # insured courier when not collected in person
@@ -144,7 +150,7 @@ limits:
     chrono24_pages_per_day: 20
     domain_cooldown_hours: 24
     respect_robots_txt: true
-    user_agent: "watchbot/1.0 (personal research, low volume)"
+    user_agent: "price-monitor/1.0 (personal use, low volume)"   # generic and honest: no project or owner name
     timeout_seconds: 25
     max_bytes: 2000000
     page_cache_hours: 20         # a page fetched this recently is served from the cache, no request
@@ -154,7 +160,7 @@ limits:
   daily_calls_watchcharts: 100
   daily_calls_fx: 4
   telegram: {min_gap_seconds: 3.5, max_per_minute: 17, max_retry_after_seconds: 900}
-  claude: {max_calls_per_day: 8}    # 5 discoveries + 1 lesson + headroom
+  claude: {max_calls_per_day: 8}    # 1 discovery + 1 lesson a day, headroom for manual runs
   ask: {max_calls_per_day: 10}       # /watchask questions: their own budget, so they never take from the scheduled jobs
 
 claude:
@@ -168,6 +174,17 @@ claude:
   write_max_turns: 3
 
 never_fetch_domains: [carousell.sg, carousell.com, facebook.com, instagram.com, reddit.com, xiaohongshu.com]
+
+# Things I am thinking of buying (not watches): one dealer page each, read once a day with the same polite fetcher.
+# A card goes to the topic only when the price or the stock status changes. The page must state an SGD price in its
+# JSON-LD offer (most shop pages do). Second-hand alerts for these come from the marketplaces' own saved searches.
+price_watch:
+  - name: Hasselblad X2D II 100C
+    emoji: "📷"
+    url: "https://www.cathayphoto.com.sg/cameras/interchangeable-lens-cameras/hasselblad-x2d-ii-100c-precision-focused-flagship-medium-format-camera"
+  - name: Hasselblad XCD 2,8-4/35-100E
+    emoji: "📷"
+    url: "https://www.cathayphoto.com.sg/cameras/lenses/hasselblad-xcd-2-8-4-35-100e-standard-zoom-lens"
 
 sources:
   sg_dealers: {enabled: true}

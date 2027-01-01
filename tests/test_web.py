@@ -100,4 +100,43 @@ def test_identifies_the_bot(db, lim, s):
         seen.append(req.headers["user-agent"])
         return httpx.Response(404) if req.url.path == "/robots.txt" else httpx.Response(200, text="x")
     fetcher(db, lim, s, h).get("https://shop.example.sg/p/1")
-    assert set(seen) == {"watchbot/1.0 (personal research, low volume)"}
+    assert set(seen) == {"price-monitor/1.0 (personal use, low volume)"}
+
+
+def test_browser_route_is_for_the_marked_dealer_only_and_a_block_in_it_cools_the_host(db, lim, s, monkeypatch):
+    from watchbot import web
+    from watchbot.ratelimit import InCooldown
+    opened, plain, status = [], [], {"page": 200}
+
+    def browser(url, timeout):
+        opened.append(url)
+        if url.endswith("robots.txt"):
+            return 200, "text/plain", b"User-agent: *\nAllow: /\n", url
+        return status["page"], "text/html; charset=utf-8", "caf\u00e9".encode(), url
+    monkeypatch.setattr(web, "browser_get", browser)
+    f = fetcher(db, lim, s, site(plain))
+    assert f.get("https://horologymaison.com/a").text == "caf\u00e9"
+    f.get("https://shop.example.sg/p/1")
+    assert opened == ["https://horologymaison.com/robots.txt", "https://horologymaison.com/a"]
+    assert plain == ["https://shop.example.sg/robots.txt", "https://shop.example.sg/p/1"]
+    status["page"] = 429                                   # a block inside the browser counts like any other
+    with pytest.raises(InCooldown):
+        f.get("https://horologymaison.com/b")
+    n = len(opened)
+    with pytest.raises(InCooldown):
+        f.get("https://horologymaison.com/c")
+    assert len(opened) == n and lim.cooldown("web", "horologymaison.com")
+
+
+def test_browser_that_ends_on_a_forbidden_host_or_crashes_returns_no_page(db, lim, s, monkeypatch):
+    from watchbot import web
+    ok = (200, "text/plain", b"User-agent: *\nAllow: /\n")
+    monkeypatch.setattr(web, "browser_get", lambda url, timeout: (*ok, url if url.endswith("robots.txt") else "https://www.facebook.com/x"))
+    f = fetcher(db, lim, s, site([]))
+    with pytest.raises(Blocked):
+        f.get("https://horologymaison.com/a")
+
+    def crash(url, timeout):
+        raise RuntimeError("server down")
+    monkeypatch.setattr(web, "browser_get", crash)
+    assert f.get("https://horologymaison.com/b").status == 0

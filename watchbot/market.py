@@ -3,14 +3,35 @@
 Market value = trimmed median of the asking prices (SGD) seen in the last comparables_days, times
 asking_to_sale_discount, since asks sit above what watches actually sell for. Labelled "market" with at least
 min_comparables asks, "thin" below that (shown, never used for deals).
+
+New and unworn watches ask 10 to 25 percent more than worn ones of the same reference (measured on the stored
+asks, 2027-01-01), so each reference also gets a value per class, "new" and "used", and a listing is judged
+against its own class only.
 """
 from __future__ import annotations
 
 import json
+import re
 from datetime import date, timedelta
-from statistics import median
+from statistics import median, quantiles
 
 from . import refs as refsmod
+
+SURELY_NEW = re.compile(r"\b(brand[\s-]*new|unworn|never[\s-]*worn|nos|new\s+old\s+stock|bnib|unused|sealed|stickered)\b")
+USED_WORDS = re.compile(r"\b(used|pre[\s-]*owned|worn|mint|excellent|good|fair|second[\s-]*hand|lnib)\b"
+                        r"|\b(like|almost|as|near|nearly)[\s-]*new\b")
+
+
+def cond_class(condition: str | None) -> str | None:
+    """'new' or 'used' from a listing's condition words, None when they do not say. The sources write it freely
+    (new, unworn, mint, lnib, pre-owned ...): an unworn watch is new whatever else is said, "like new" and "mint"
+    are worn watches, and a bare "new" counts only when no used word stands beside it."""
+    c = (condition or "").strip().lower()
+    if SURELY_NEW.search(c):
+        return "new"
+    if USED_WORDS.search(c):
+        return "used"
+    return "new" if re.search(r"\bnew\b", c) else None
 
 
 def trimmed_median(prices: list[float], trim_pct: float) -> float:
@@ -19,25 +40,66 @@ def trimmed_median(prices: list[float], trim_pct: float) -> float:
     return median(p[k:len(p) - k] if len(p) > 2 * k else p)
 
 
+def spread_pct(prices: list[float]) -> float | None:
+    """How far apart the asks sit: the middle half's width as a percentage of the median. None under four asks."""
+    if len(prices) < 4:
+        return None
+    q1, mid, q3 = quantiles(prices, n=4)
+    return round((q3 - q1) / mid * 100, 1) if mid else None
+
+
 def values(s, db, today: str) -> dict[str, dict]:
-    """Compute and store today's value for every watched reference. ref -> {value, label, n, move_pct}."""
+    """Compute and store today's values for every watched reference.
+    ref -> {value, label, n, spread_pct, move_pct, by: {"new": {value, label, n, spread_pct}, "used": {...}}}.
+    The top level is every ask together (what the market card shows); `by` holds the classes deals are judged on."""
     since = (date.fromisoformat(today) - timedelta(days=s.run.comparables_days)).isoformat()
     week_ago = (date.fromisoformat(today) - timedelta(days=7)).isoformat()
     out = {}
     for r in refsmod.watched(db):
-        prices = [row[0] for row in db.execute(
-            "SELECT price_sgd FROM listings WHERE ref=? AND price_sgd>0 AND last_seen>=?", (r["ref"], since))]
-        if not prices:
+        rows = db.execute("SELECT price_sgd, condition FROM listings WHERE ref=? AND price_sgd>0 AND last_seen>=? "
+                          "AND COALESCE(end_label, '')<>'not a listing'", (r["ref"], since)).fetchall()
+        if not rows:
             continue
-        value = round(trimmed_median(prices, s.run.trim_pct) * s.run.asking_to_sale_discount)
-        label = "market" if len(prices) >= s.run.min_comparables else "thin"
-        db.execute("INSERT OR REPLACE INTO market_daily(ref, date, condition, set_type, value_sgd, label, n_comparables) "
-                   "VALUES(?,?,'any','any',?,?,?)", (r["ref"], today, value, label, len(prices)))
+        groups: dict[str, list[float]] = {"any": [row[0] for row in rows]}
+        for price, condition in rows:
+            if k := cond_class(condition):
+                groups.setdefault(k, []).append(price)
+        g = {}
+        for k, prices in groups.items():
+            value = round(trimmed_median(prices, s.run.trim_pct) * s.run.asking_to_sale_discount)
+            label = "market" if len(prices) >= s.run.min_comparables else "thin"
+            db.execute("INSERT OR REPLACE INTO market_daily(ref, date, condition, set_type, value_sgd, label, "
+                       "n_comparables) VALUES(?,?,?,'any',?,?,?)", (r["ref"], today, k, value, label, len(prices)))
+            g[k] = {"value": value, "label": label, "n": len(prices), "spread_pct": spread_pct(prices)}
         prev = db.execute("SELECT value_sgd FROM market_daily WHERE ref=? AND date<=? AND label='market' "
-                          "ORDER BY date DESC LIMIT 1", (r["ref"], week_ago)).fetchone()
-        move = round((value / prev[0] - 1) * 100, 1) if prev and prev[0] else None
-        out[r["ref"]] = {"value": value, "label": label, "n": len(prices), "move_pct": move}
+                          "AND condition='any' ORDER BY date DESC LIMIT 1", (r["ref"], week_ago)).fetchone()
+        move = round((g["any"]["value"] / prev[0] - 1) * 100, 1) if prev and prev[0] else None
+        out[r["ref"]] = {**g.pop("any"), "move_pct": move, "by": g}
     return out
+
+
+def basis(s, m: dict | None, listing: dict) -> tuple[dict, str] | None:
+    """The asks one listing may be judged against, and their name for the card: its own class when the listing
+    says new or used, every ask when it does not. None unless that group is solid: at least min_comparables asks
+    that sit close enough together (run.max_spread_pct) to be one market and not a mix of variants."""
+    if not m:
+        return None
+    cls = cond_class(listing.get("condition"))
+    g = m["by"].get(cls) if cls else m
+    if not g or g["label"] != "market":
+        return None
+    if g["spread_pct"] is not None and g["spread_pct"] > s.run.get("max_spread_pct", 20):
+        return None
+    return g, cls or ""
+
+
+def value_for(m: dict | None, listing: dict) -> float | None:
+    """The market value a listing card compares with: its class's value when that is solid, else every ask's."""
+    if not m:
+        return None
+    g = m["by"].get(cond_class(listing.get("condition")) or "")
+    g = g if g and g["label"] == "market" else m
+    return g["value"] if g["label"] == "market" else None
 
 
 def evaluate(s, listing: dict, ref: dict, market_value: float) -> dict:
@@ -73,19 +135,22 @@ def evaluate(s, listing: dict, ref: dict, market_value: float) -> dict:
 
 
 def find_deals(s, db, mv: dict[str, dict]) -> list[dict]:
-    """Open listings seen in the last 3 days that clear the margin and profit floors on a solid market value, best first.
-    Too good to be true listings are kept so the card can warn about them."""
+    """Open listings seen in the last 3 days that clear the margin and profit floors against a solid market value
+    of their own class (`basis`), best first. Too good to be true listings are kept so the card can warn about them."""
     out = []
     for r in refsmod.watched(db):
         m = mv.get(r["ref"])
-        if not m or m["label"] != "market":
+        if not m:
             continue
         for l in db.execute("SELECT * FROM listings WHERE ref=? AND ended_at IS NULL AND price_sgd>0 "
                             "AND last_seen>=date('now', '-3 day')", (r["ref"],)):
             l = dict(l)
-            e = evaluate(s, l, r, m["value"])
+            b = basis(s, m, l)
+            if not b:
+                continue
+            e = evaluate(s, l, r, b[0]["value"])
             if e["net"] >= s.me.min_net_profit_sgd and e["margin_pct"] >= s.me.min_net_margin_pct:
-                out.append({"listing": l, "ref": r, "market": m["value"], **e})
+                out.append({"listing": l, "ref": r, "market": b[0]["value"], "basis": b[1], "asks": b[0]["n"], **e})
     return sorted(out, key=lambda d: d["margin_pct"], reverse=True)
 
 
@@ -105,8 +170,8 @@ def new_deals(db, deals: list[dict], run_id: str, today: str) -> list[dict]:
 
 def trend(db, ref: str, today: str, days: int = 30) -> dict | None:
     """Latest solid market value against the one `days` ago (else the oldest we hold). None until two dated values exist."""
-    rows = db.execute("SELECT date, value_sgd FROM market_daily WHERE ref=? AND label='market' AND date<=? "
-                      "ORDER BY date", (ref, today)).fetchall()
+    rows = db.execute("SELECT date, value_sgd FROM market_daily WHERE ref=? AND label='market' AND condition='any' "
+                      "AND date<=? ORDER BY date", (ref, today)).fetchall()
     if len(rows) < 2:
         return None
     cutoff = (date.fromisoformat(today) - timedelta(days=days)).isoformat()

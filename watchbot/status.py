@@ -16,6 +16,8 @@ def report(s, db, lim) -> str:
     out.append(f"refs watched {n('SELECT COUNT(*) FROM refs WHERE watched=1')}, "
                f"open listings {n('SELECT COUNT(*) FROM listings WHERE ended_at IS NULL')}, "
                f"ended {n('SELECT COUNT(*) FROM listings WHERE ended_at IS NOT NULL')}")
+    by = db.execute("SELECT source, COUNT(*) FROM listings WHERE ended_at IS NULL GROUP BY source ORDER BY 2 DESC").fetchall()
+    out.append("open by source: " + (", ".join(f"{r[0]} {r[1]}" for r in by) or "none"))
     out.append(f"paper mode {'on' if s.me.paper_mode else 'off'}, closed paper trades {config.closed_paper_trades(db)} "
                f"of {s.me.paper_min_trades} needed")
     last = db.execute("SELECT * FROM runs ORDER BY started_at DESC LIMIT 1").fetchone()

@@ -2,15 +2,15 @@
 
 A small scheduled bot for learning the Singapore luxury watch market: market values by reference, deals after every cost, paper trading, one lesson a day. Telegram is the daily feed; the Obsidian vault is the record.
 
-Live on the NAS (Docker stack `watchbot`), posting to the owner Channel topic 4164 as @owner_watchbot. Hourly eBay SG collect with a card for new deals only, daily discovery (06:30), lesson (08:00) and market card (08:30). Commands: `/watchhelp /watchmarket /watchdeals /watchlist /watchadd /watchdel /watchstatus`. Docs: `docs/vault/`. Deploy: `sh deploy.sh`.
+Live on the NAS (Docker stack `watchbot`), posting to the owner Channel topic 4164 as @owner_watchbot. Once a day: dealer feeds and eBay SG (05:07), web discovery (05:30), lesson (08:00), market card (08:30). New deals, price drops and new listings post when a run finds them. Commands: `/watchhelp /watchmarket /watchdeals /watchlist /watchadd /watchdel /watchstatus`. Docs: `docs/vault/`. Deploy: `sh deploy.sh`.
 
 ## Architecture
 
 ![Architecture of watchbot](docs/architecture.svg)
 
-## Sources: robots.txt and terms check (2026-10-02)
+## Sources: robots.txt and terms check (2026-10-02, dealers 2027-01-01)
 
-The build environment could not open most of these sites (its network policy blocked them), so the findings below come from search results that quote the pages. Each one needs a manual recheck from the NAS. The bot fails safe: a source whose terms are not confirmed as allowing automated access is not fetched. It stays reachable only through discovery snippets labelled "from search". Verdicts live in `rules.yaml`; change a verdict only after reading the terms yourself.
+Four dealers' terms were read on their own pages on 2027-01-01. The other findings come from search results that quote the pages, and still need a manual recheck. The bot fails safe: a source whose terms are not confirmed as allowing automated access is not fetched. It stays reachable only through discovery snippets labelled "from search". Verdicts live in `rules.yaml`; change a verdict only after reading the terms yourself.
 
 | Source | Verdict | What the bot does |
 |---|---|---|
@@ -19,7 +19,9 @@ The build environment could not open most of these sites (its network policy blo
 | Carousell | forbidden | The Terms of Service forbid any scraper, robot, bot, spider, crawler or other automated means to access any portion of the Services. So the bot never fetches carousell.sg, not even a link you send with /check. Send pasted text or a screenshot instead. |
 | WatchCharts website | forbidden | Terms limit data to personal use and to means the site makes available. Only the paid API is used, and only when `WATCHCHARTS_API_KEY` is set. |
 | Brand sites (retail) | robots.txt decides | `retail.py` re-reads each `retail_url` weekly through the polite fetcher and takes a price only when the page states it in SGD. Otherwise it keeps the figure verified during the build, with its date. |
-| Singapore dealers | unverified | Nine candidates are listed in `rules.yaml` with a quality score. robots.txt is checked automatically, but a dealer is fetched only after you set `terms: allowed` for it. |
+| thefinesttime.com, horologymaison.com | allowed (no clause on automated access) | The shop's own public WooCommerce product feed, read once a day: 4 and 2 pages. The second goes through the shared NAS browser because it refuses a plain client. |
+| watchexchange.sg, watchbook.sg | forbidden | Their terms forbid bots. Never opened, neither by the bot nor by discovery's web fetch. |
+| Other Singapore dealers | unverified | Listed in `rules.yaml` with a quality score. Not fetched until `terms: allowed` is set; their listings arrive through discovery only. |
 
 ## Price labels
 

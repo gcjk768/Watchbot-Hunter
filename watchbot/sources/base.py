@@ -47,14 +47,16 @@ def norm_ref(text: str) -> str:
 
 
 def mentions_ref(text: str, ref: str, aliases=()) -> bool:
-    """Does the title name this reference? Punctuation and spaces are ignored; a longer neighbouring reference
-    (126610LV for 126610LN, 1243000 for 124300) does not count."""
-    t = norm_ref(text)
+    """Does the text name this reference? Punctuation and spaces inside the reference are optional
+    (310.30.42.50.01.001 = 31030425001001), and a longer neighbouring reference (126610LV for 126610LN, 1243000
+    for 124300) does not count. The neighbours are read from the text as written, so a year, a size or a dial
+    code after a separator ("126334 2021", "124060-41mm", "126234-0051") still names the reference."""
+    t = (text or "").upper()
     for r in (ref, *aliases):
         n = norm_ref(r)
         if not n:
             continue
-        for m in re.finditer(re.escape(n), t):
+        for m in re.finditer(r"[^A-Z0-9]*".join(map(re.escape, n)), t):
             before = t[m.start() - 1] if m.start() else ""
             after = t[m.end()] if m.end() < len(t) else ""
             if n[-1].isdigit() and after.isdigit():
@@ -67,9 +69,17 @@ def mentions_ref(text: str, ref: str, aliases=()) -> bool:
     return False
 
 
+def names_another_ref(text: str, ref: str, aliases=()) -> bool:
+    """Does the text carry a reference number (five digits or more, so never a year) and none that belongs to this
+    reference? "Land-Dweller 127334" is another watch than 126334; "79030N" is a short form of M79030N."""
+    own = [norm_ref(r) for r in (ref, *aliases)]
+    found = re.findall(r"\b[A-Z]?\d{5,}[A-Z0-9]*\b", (text or "").upper())
+    return bool(found) and not any(f in o or o in f for f in found for o in own if o)
+
+
 def _suffix_is_variant(t: str, i: int) -> bool:
-    """124300 followed by letters such as LN or BLRO would be a different reference; a word after it is fine
-    once spaces are gone we cannot tell, so only a known variant suffix rejects."""
+    """124300 with LN or BLRO attached would be a different reference. Only a known variant suffix written
+    straight after the digits rejects; a word after a space ("124300 LNIB") is just a word."""
     return bool(re.match(r"(LN|LV|LB|BLNR|BLRO|VTNR|GRNR|CHNR|DB|LV|NG|RBR)", t[i:i + 4]))
 
 
@@ -102,7 +112,7 @@ def condition_from_text(text: str) -> str | None:
         return "new"
     if re.search(r"\b(mint|like\s*new|excellent|near\s*mint|pristine)\b", t):
         return "excellent"
-    if re.search(r"\b(used|pre\s*owned|preowned|good\s*condition|fair|worn|scratches?)\b", t):
+    if re.search(r"\b(used|pre[\s-]*owned|good\s*condition|fair|worn|scratches?)\b", t):
         return "good"
     return None
 

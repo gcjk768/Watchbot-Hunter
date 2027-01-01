@@ -13,7 +13,7 @@ from datetime import date, timedelta
 
 from selectolax.lexbor import LexborHTMLParser as HTMLParser   # selectolax 1.0 removed the Modest backend
 
-from ..ratelimit import LimitError
+from ..ratelimit import InCooldown, LimitError
 from ..web import Blocked
 
 log = logging.getLogger(__name__)
@@ -81,7 +81,13 @@ def refresh(db, fetcher, today: str, refs: list[str] | None = None) -> dict[str,
             out[r["ref"]] = f"not fetched: {ex}"
             _mark(db, r["ref"], r["retail_url"], today, str(ex))
             continue
-        except LimitError as ex:
+        except InCooldown as ex:
+            # that one site is resting after a 403 or 429: the other brands are still due. Its own pages wait the full
+            # week on purpose: a site that refuses us is asked once a week, and list prices move once or twice a year
+            out[r["ref"]] = f"not fetched: {ex}"
+            _mark(db, r["ref"], r["retail_url"], today, str(ex))
+            continue
+        except LimitError as ex:   # the day's web budget is spent: nothing else can be fetched either
             out[r["ref"]] = f"skipped: {ex}"
             break
         price = parse_price_sgd(page.text) if page.status == 200 else None

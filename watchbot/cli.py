@@ -50,8 +50,9 @@ def cmd_collect(s, a, slow: float = 0.0) -> int:
     db, lim, f = context(s)
     out = run(s, db, lim, fetcher=f, slow=slow)
     for ref, c in out["per_ref"].items():
-        print(f"{ref:<22} eBay results {c['found']:>4}  this ref in SG {c['kept']:>3}  dropped non SG {c['dropped']:>3}  "
-              f"new {c['new']:>3}  price changes {c['price']:>3}  ended {c['ended']:>3}")
+        print(f"{ref:<22} results {c['found']:>4}  this ref in SG {c['kept']:>3}  dropped non SG {c['dropped']:>3}  "
+              f"new {c['new']:>3}  price changes {c['price']:>3}  ended {c['ended']:>3}  "
+              + " ".join(f"{k}={v}" for k, v in c["by_source"].items() if v))
     print("notes:", "; ".join(out["notes"]) or "none")
     return 0
 
@@ -183,8 +184,8 @@ def cmd_hello(s, a) -> int:
     body = "\n".join([
         cards.header("hello", "deployed and listening"), "",
         f"⌚ <b>Watchlist</b> · {n} references, Singapore only",
-        f"🔎 eBay SG collect · <i>hourly</i>" + ("" if s.secrets.ebay_client_id else " · 🔴 <i>no EBAY_CLIENT_ID yet</i>"),
-        "⏰ 05:00 to 21:00 SGT, quiet in the trading desk session", "🌐 Discovery every 3 h · 🎓 lesson 08:00 · 📈 market 08:30 · 🆕 new finds at once",
+        "🔎 Dealer feeds and eBay SG · <i>daily 05:07</i>" + ("" if s.secrets.ebay_client_id else " · 🔴 <i>no EBAY_CLIENT_ID yet</i>"),
+        "🌐 Discovery 05:30 · 🎓 lesson 08:00 · 📈 market 08:30 · 🆕 new finds and 🟢 price drops when a run finds them",
         f"🤖 claude -p · <code>{cards.esc(s.claude.model)}</code> / <code>{cards.esc(s.claude.discover_model)}</code>"
         + (" · 🟢" if shutil.which(s.claude.binary) else " · 🔴 <i>CLI missing</i>"),
         "🧾 Paper mode · <i>learn first, real buys only after 10 closed paper trades</i>", "",

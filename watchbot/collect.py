@@ -49,6 +49,22 @@ def upsert(db, l: Listing, today: str) -> tuple[int, str | None]:
     return lid, event
 
 
+def adopt(db, l: Listing) -> None:
+    """A listing that discovery found on a dealer's site, now read from that dealer's own feed: hand the stored
+    row to the feed (same shop, same product slug), so its first seen date and alert history carry over and the
+    watch is not announced a second time."""
+    from .sources.woo import slug
+    from .web import host_of
+    if not slug(l.url) or db.execute("SELECT 1 FROM listings WHERE source=? AND source_id=?",
+                                     (l.source, l.source_id)).fetchone():
+        return
+    host = host_of(l.url).removeprefix("www.")
+    for r in db.execute("SELECT id, url FROM listings WHERE source='discover' AND ref=?", (l.ref,)).fetchall():
+        if host_of(r["url"] or "").removeprefix("www.") == host and slug(r["url"]) == slug(l.url):
+            db.execute("UPDATE listings SET source=?, source_id=? WHERE id=?", (l.source, l.source_id, r["id"]))
+            return
+
+
 def mark_missing(db, source: str, ref: str, seen_ids: set[int], today: str, now_iso: str, after: int) -> int:
     """Listings of this source and reference not seen in a complete collect. After `after` misses in a row the
     listing has ended: 'likely sold' when it went before its scheduled end or had none, 'expired' otherwise."""
@@ -95,6 +111,11 @@ def run(s, db, lim, *, sources=None, fetcher=None, slow: float = 0.0, transport=
             srcs.append(eb)
         else:
             notes.append("ebay: EBAY_CLIENT_ID and EBAY_CLIENT_SECRET are not set, skipped")
+    if sources is None and fetcher is not None and s.sources.sg_dealers.enabled:
+        from .sources.woo import Woo
+        # a dealer's own product feed, only where its terms were read and allow it (rules.yaml)
+        srcs += [Woo(fetcher, domain, d) for domain, d in ((s.rules or {}).get("sg_dealers") or {}).items()
+                 if d.get("feed") == "woo" and d.get("terms") == "allowed"]
     for ref in refsmod.watched(db):
         if refs_only and ref["ref"] not in refs_only:
             continue
@@ -112,6 +133,8 @@ def run(s, db, lim, *, sources=None, fetcher=None, slow: float = 0.0, transport=
                 log.info("dropped %s %s: %s", l.source, l.source_id, why)
             seen = set()
             for l in kept:
+                if name not in ("ebay", "chrono24"):
+                    adopt(db, l)
                 lid, ev = upsert(db, l, today)
                 seen.add(lid)
                 if ev:
@@ -126,6 +149,7 @@ def run(s, db, lim, *, sources=None, fetcher=None, slow: float = 0.0, transport=
             c["by_source"][name] = len(kept)
             if slow:
                 lim.sleep(slow)
+    notes += [f"{src.source}: {src.note}" for src in srcs if getattr(src, "note", "")]
     db.execute("UPDATE runs SET finished_at=?, status='ok', note=? WHERE id=?", (time.time(), "; ".join(notes), run_id))
     return {"run_id": run_id, "per_ref": per_ref, "notes": notes}
 

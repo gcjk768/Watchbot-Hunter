@@ -2,7 +2,9 @@
 name = "watchbot"
 version = "0.1.0"
 requires-python = ">=3.12"
-dependencies = ["pyyaml", "httpx", "apscheduler>=3.10,<4", "tzdata", "pandas", "selectolax", "lxml", "beautifulsoup4"]
+# playwright: the client only (no browser download), to reach the shared NAS browser; keep it on the server's version
+dependencies = ["pyyaml", "httpx", "apscheduler>=3.10,<4", "tzdata", "pandas", "selectolax", "lxml", "beautifulsoup4",
+                "playwright==1.63.0"]
 
 [project.optional-dependencies]
 dev = ["pytest"]

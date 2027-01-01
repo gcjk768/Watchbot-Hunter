@@ -1,10 +1,14 @@
 """The only way the bot reads web pages. One request at a time, own user agent, robots.txt first, never_fetch first of all.
 
+A dealer marked `via: browser` in rules.yaml is read through the shared NAS browser instead of the plain client
+(the allowed route for a site that refuses a plain client); every check here applies to it the same way.
+
 APIs (eBay, WatchCharts, FX) do not come through here; they use their own buckets in ratelimit.py.
 """
 from __future__ import annotations
 
 import logging
+import os
 from dataclasses import dataclass
 from urllib.parse import urljoin, urlparse
 from urllib.robotparser import RobotFileParser
@@ -57,6 +61,23 @@ def terms_block(url: str, s) -> str | None:
     return None
 
 
+def browser_get(url: str, timeout: float) -> tuple[int, str, bytes, str]:
+    """One page through the shared NAS browser: default Chromium, its own honest user agent, no stealth, one page
+    at a time. Returns (status, content type, body, final URL) of the first answer: a challenge page is not waited
+    out or solved, its 403 comes back as it is and cools the host down like any other 403."""
+    from playwright.sync_api import sync_playwright   # imported here: only `via: browser` dealers need the package
+    with sync_playwright() as p:
+        browser = p.chromium.connect(os.environ.get("PLAYWRIGHT_WS_URL", "ws://playwright:3000/"), timeout=timeout * 1000)
+        try:
+            page = browser.new_page()
+            r = page.goto(url, wait_until="domcontentloaded", timeout=timeout * 1000)
+            if r is None:
+                raise httpx.TransportError("the browser got no answer")
+            return r.status, r.headers.get("content-type", ""), r.body(), page.url
+        finally:
+            browser.close()
+
+
 class Robots:
     """robots.txt per host, fetched at most once a day. 404 allows; unreachable, 401, 403 or 5xx disallow."""
 
@@ -101,7 +122,7 @@ class Robots:
             host = host_of(robots_url)
             self.f.lim.acquire("web", host, robots_url)
             try:
-                r = self.f.http.get(robots_url)
+                r = self.f.http_get(robots_url)
             except httpx.HTTPError as ex:
                 log.warning("robots.txt unreachable for %s: %s", host, type(ex).__name__)
                 self.f.lim.failed("web", host, type(ex).__name__)
@@ -123,6 +144,25 @@ class Fetcher:
         self.http = httpx.Client(headers={"User-Agent": self.ua, "Accept-Language": "en-SG,en;q=0.9"},
                                  timeout=s.limits.web.timeout_seconds, follow_redirects=False, transport=transport)
         self.robots = Robots(self)
+
+    def via_browser(self, url: str) -> bool:
+        host = host_of(url)
+        return any(d.get("via") == "browser" and matches(host, [domain])
+                   for domain, d in ((self.s.rules or {}).get("sg_dealers") or {}).items())
+
+    def http_get(self, url: str, headers: dict | None = None) -> httpx.Response:
+        """The one place a request leaves: the plain client, or the NAS browser for a `via: browser` dealer.
+        A browser follows redirects itself, so where it ended up is checked like every hop of the plain client is."""
+        if not self.via_browser(url):
+            return self.http.get(url, headers=headers or {})
+        try:
+            status, ctype, body, final = browser_get(url, self.s.limits.web.timeout_seconds)
+        except httpx.HTTPError:
+            raise
+        except Exception as ex:   # noqa: BLE001  Playwright's own errors: server down, timeout, page crashed
+            raise httpx.TransportError(f"browser: {type(ex).__name__}") from ex
+        self.refuse(final)
+        return httpx.Response(status, content=body, headers={"content-type": ctype} if ctype else None)
 
     def refuse(self, url: str) -> None:
         """Every reason not to touch a URL, checked before any request, robots.txt included."""
@@ -162,7 +202,7 @@ class Fetcher:
                     self.lim.sleep(last["last_at"] + delay - self.lim.clock())
             self.lim.acquire("web", host, url, extra_caps)
             try:
-                r = self.http.get(url, headers=headers)
+                r = self.http_get(url, headers)
             except httpx.HTTPError as ex:
                 log.warning("fetch failed %s: %s", url, type(ex).__name__)
                 self.lim.failed("web", host, type(ex).__name__)

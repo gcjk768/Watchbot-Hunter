@@ -70,15 +70,58 @@ sources:
     checked: 2026-10-02
 
 # Singapore pre owned dealers that show prices. The bot checks robots.txt itself every day.
-# terms: allowed means you read the site's terms and they do not forbid automated access. Until then
-# (unverified) the bot does not fetch the dealer, and its listings arrive only through discovery.
+# terms: allowed   the site's terms were read and do not forbid automated access. The bot may read the dealer.
+#        unverified  not read yet. The bot does not fetch the dealer; its listings arrive only through discovery.
+#        forbidden  the terms forbid automated access. Never fetched, by the bot or by discovery's web fetch;
+#                   only what a search result itself shows is kept, labelled "from search".
+# feed: woo        the dealer's own WooCommerce Store API product feed is read once a day (sources/woo.py).
+# feed_query       extra filter for that feed, so only priced, in-stock products are paged through.
+# via: browser     the site refuses a plain client, so it is read through the shared NAS browser (web.py).
+# authorised: true an authorised retailer: its price for a new watch is retail, not a listing; pre owned pages count.
+# Terms read on 2027-01-01 (by Claude, in this repo's session; the owner can overrule any verdict here).
 sg_dealers:
-  watchexchange.sg:  {name: Watch Exchange, quality: 0.8, terms: unverified, gst_registered: null, note: Far East Plaza, 12 month in house warranty}
-  watchbook.sg:      {name: Watchbook, quality: 0.8, terms: unverified, gst_registered: null, note: Far East Plaza, 1 year warranty}
-  horologymaison.com: {name: Times Avenue by Horology Maison, quality: 0.7, terms: unverified, gst_registered: null, note: Singapore dealer on a .com domain}
-  thefinesttime.com: {name: The Finest Time, quality: 0.6, terms: unverified, gst_registered: null, note: Singapore dealer on a .com domain}
-  houseofwatches.sg: {name: House of Watches, quality: 0.6, terms: unverified, gst_registered: null, note: ""}
-  kimwatch.sg:       {name: Kim Watch, quality: 0.6, terms: unverified, gst_registered: null, note: ""}
-  jpendulum.com:     {name: J Pendulum, quality: 0.6, terms: unverified, gst_registered: null, note: Singapore dealer on a .com domain}
+  watchexchange.sg:
+    name: Watch Exchange
+    quality: 0.8
+    terms: forbidden
+    terms_url: https://watchexchange.sg/terms-conditions/
+    terms_checked: 2027-01-01
+    terms_why: 'the terms say "you will not access the Services through automated or non-human means, whether through a bot, script or otherwise"'
+    gst_registered: null
+    note: Far East Plaza, 12 month in house warranty
+  watchbook.sg:
+    name: Watchbook
+    quality: 0.8
+    terms: forbidden
+    terms_url: https://watchbook.sg/terms-and-conditions/
+    terms_checked: 2027-01-01
+    terms_why: 'the terms say "you will not access the Services through automated or non-human means, whether through a bot, script or otherwise"'
+    gst_registered: null
+    note: Far East Plaza, 1 year warranty
+  horologymaison.com:
+    name: Times Avenue by Horology Maison
+    quality: 0.7
+    terms: allowed
+    terms_url: https://horologymaison.com/disclaimer/
+    terms_checked: 2027-01-01
+    terms_why: the site has only a disclaimer page, with no clause on automated access or reuse; robots.txt allows the product feed (it disallows only search and sort paths)
+    feed: woo
+    feed_query: "min_price=50000&stock_status=instock"   # minor units: S$500 and up, in stock (2 pages instead of 20)
+    via: browser
+    gst_registered: null
+    note: Singapore dealer on a .com domain
+  thefinesttime.com:
+    name: The Finest Time
+    quality: 0.6
+    terms: allowed
+    terms_url: https://thefinesttime.com/terms-and-conditions/
+    terms_checked: 2027-01-01
+    terms_why: 'no clause on automated access. The nearest one is "You may not copy, modify, distribute, or use any part of the website for commercial purposes without prior authorization": the bot keeps price, condition and link for private use and republishes nothing. robots.txt allows the product feed and sets no crawl delay'
+    feed: woo
+    gst_registered: null
+    note: Singapore dealer on a .com domain
+  houseofwatches.sg: {name: House of Watches, quality: 0.6, terms: unverified, gst_registered: null, note: "robots.txt asks for a crawl delay of 10800 seconds (2027-01-01): not a feed candidate"}
+  kimwatch.sg:       {name: Kim Watch, quality: 0.6, terms: unverified, gst_registered: null, note: "its product feed answered 429 on 2027-01-01: blocked, left alone"}
+  jpendulum.com:     {name: J Pendulum, quality: 0.6, terms: unverified, gst_registered: null, note: "Singapore dealer on a .com domain. Its feed was read once on 2027-01-01: 112 products, none a watched reference, so no feed is set"}
   maxi-cash.com:     {name: MaxiCash, quality: 0.7, terms: unverified, gst_registered: null, note: listed pawnbroker and pre loved retailer}
-  thehourglass.com:  {name: The Hour Glass, quality: 0.95, terms: unverified, gst_registered: true, note: authorised retailer; Rolex Certified Pre Owned}
+  thehourglass.com:  {name: The Hour Glass, quality: 0.95, terms: unverified, authorised: true, gst_registered: true, note: authorised retailer; Rolex Certified Pre Owned}

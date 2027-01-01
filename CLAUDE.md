@@ -12,6 +12,8 @@ Standing instructions from the repository owner. Read `docs/vault` before workin
   then Jina Reader or feedparser) before writing an ad hoc scraper.
 * Do not replace a scraper that already works and has tests. Agent Reach is not installed in the
   NAS container, so runtime code must keep working without it.
-* Never use Jina or any proxy to get around a 403, a bot challenge or a robots.txt block.
+* Order for a page: Jina Reader first where robots.txt and the site's terms allow it; the NAS Playwright
+  fallback (`ws://playwright:3000/`) for a 403, a robots.txt disallow or a JS wall. Stop on a captcha or a
+  429, also inside that browser. Never a proxy, a VPN, a captcha solver or a spoofed user agent.
   Credentials stay in `~/.agent-reach/`, never in this repo.
 * Setup and fixes: Obsidian Vault note `Tools/Agent Reach Setup`.
