@@ -200,13 +200,14 @@ price_watch:
     url: "https://alanphoto.com.sg/hasselblad-907x-100c-medium-format-mirrorless-camera"
   # Cars: the page is written by my car tracker (NAS app sg-car-scraper, wanted.py) from its daily price list: the
   # lowest list price with COE, and a link to the seller's page, which the card uses. It has no price while the car
-  # is not sold in Singapore or the list is more than a week old; that logs one "no SGD price read" line a day and
+  # is on no Singapore price list or the list is more than a week old; that logs one "no SGD price read" line a day and
   # sends nothing. The first price of a car that was missing is the news that it has arrived.
   - name: Denza Z9 GT
     emoji: "🚗"
     url: "http://<LAN_IP>:8786/live/wanted/denza-z9-gt.html"
-  # Not sold in Singapore on 2027-01-01, so there is no price to read. `appears` watches the brand's own Singapore
-  # page for the model instead, and sends one card the first time the page shows it.
+  # Launched in Singapore on 2026-12-28 as a pre-order with no list price published (read 2027-01-02), so there is
+  # no price to read yet. `appears` watches the brand's own Singapore page for the model instead, and sends one card
+  # the first time the page shows it. On 2027-01-02 that page listed only the D9 and the B5.
   # ponytail: a page that stops listing its models in the HTML reads as "not shown" for good. The entry above and
   # the car tracker's news page are the backstop. Upgrade path: a second pattern the page must show for a read to count.
   - name: Denza Z9 GT on Denza Singapore's own site
